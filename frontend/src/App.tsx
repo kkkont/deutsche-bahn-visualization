@@ -10,7 +10,7 @@ import type { StationLocations } from './data/railMapData'
 import type { Dataset } from './data/types'
 import { buildStationHours, hourlyIsApproximate, summarizeHourly } from './data/linkedHourly'
 import type { MapScope } from './data/linkedHourly'
-import { combineMonths, filterDashboard, formatMonths } from './data/dashboardFilters'
+import { availableServices, combineMonths, filterDashboard, formatMonths } from './data/dashboardFilters'
 
 function App() {
   const { t, i18n } = useTranslation('common')
@@ -93,11 +93,12 @@ function App() {
       }
     }
   }
-  const filtered = useMemo(() => {
-    if (!loaded) return null
-    const data = monthData ? combineMonths(monthData, activeMonths) : loaded.dataset
-    return filterDashboard(data, loaded.locations, services)
-  }, [loaded, monthData, activeMonths, services])
+  const periodData = useMemo(() => loaded ? (monthData ? combineMonths(monthData, activeMonths) : loaded.dataset) : null,
+    [loaded, monthData, activeMonths])
+  const serviceOptions = useMemo(() => loaded && periodData ? availableServices(periodData, loaded.locations) : [], [loaded, periodData])
+  const activeServices = useMemo(() => services.filter((service) => serviceOptions.includes(service)), [services, serviceOptions])
+  const filtered = useMemo(() => loaded && periodData ? filterDashboard(periodData, loaded.locations, activeServices) : null,
+    [loaded, periodData, activeServices])
   const weekdayLabel = activeWeekday === null ? '' : new Intl.DateTimeFormat(i18n.resolvedLanguage ?? 'en',
     { weekday: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(2024, 0, activeWeekday)))
   const model = useMemo(() => filtered ? { ...prepareRailMap(filtered.dataset, filtered.locations),
@@ -108,7 +109,6 @@ function App() {
   const clockData = useMemo(() => filtered ? { period: filtered.dataset.period, months: filtered.dataset.months,
     source: filtered.dataset.source, timezone: 'Europe/Berlin', hours } : null, [filtered, hours])
   const approximate = filtered ? hourlyIsApproximate(filtered.dataset) : false
-  const serviceOptions = useMemo(() => loaded ? [...new Set(loaded.dataset.stations.flatMap((row) => row.trainTypes))].sort() : [], [loaded])
   const changeScope = useCallback((next: MapScope) => setScope(next), [])
   const chooseHour = useCallback((next: number) => { setPlaying(false); setHour(next) }, [])
   const togglePlaying = useCallback(() => setPlaying((value) => !value), [])
@@ -157,7 +157,7 @@ function App() {
           <div className="dashboard-context"><strong>{scopeLabel}</strong><p>{chartText('typicalDayNote')}</p></div>
           <div className="dashboard-filter-row">
             <DashboardFilters stations={model.stations} stationId={stationId} onStation={setStationId}
-              services={serviceOptions} selectedServices={services} onServices={setServices}
+              services={serviceOptions} selectedServices={activeServices} onServices={setServices}
               months={loaded?.dataset.months ?? []} selectedMonths={selectedMonths} onMonths={(months) => void changePeriod(months, selectedWeekday)}
               weekday={selectedWeekday} onWeekday={(weekday) => void changePeriod(selectedMonths, weekday)}
               loadingMonths={loadingMonths} />

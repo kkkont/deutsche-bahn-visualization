@@ -102,7 +102,6 @@ h1 { font-size: 26px; line-height: 1.1; font-weight: 600; margin: 0; }
 .rail-map-heading > span { font-size: 10px; color: var(--muted); }
 .rail-drill-scope { display: flex; flex-wrap: wrap; align-items: center; gap: 6px 10px; padding-bottom: 9px; font-size: 10px; }
 .rail-drill-scope > strong { flex: 1; font-weight: 500; }
-.rail-overview { padding: 3px 7px; border: 1px solid var(--line); border-radius: 3px; background: var(--paper); font-size: 10px; }
 .rail-map-help { position: relative; }
 summary { cursor: pointer; }
 .rail-map-help > div { position: absolute; right: 0; top: 22px; width: min(350px, 80vw); padding: 14px; background: var(--paper); border: 1px solid var(--line); border-radius: 6px; box-shadow: 0 4px 20px #0002; z-index: 6; font-size: 12px; line-height: 1.5; }

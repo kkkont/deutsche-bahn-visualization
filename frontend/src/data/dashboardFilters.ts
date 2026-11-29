@@ -31,6 +31,15 @@ export function combineMonths(datasets: Dataset[], months: string[]): Dataset {
   }
 }
 
+export function availableServices(dataset: Dataset, locations: StationLocations) {
+  const mapped = new Set(locations.features.map((feature) => feature.properties.id))
+  const services = new Set<string>()
+  for (const row of dataset.stations) {
+    if (row.delayObservations > 0 && mapped.has(row.stationId)) for (const type of row.trainTypes) services.add(type)
+  }
+  return [...services].sort()
+}
+
 export function filterDashboard(dataset: Dataset, locations: StationLocations, services: string[]) {
   const selected = new Set(services)
   const stations = selected.size ? dataset.stations.filter((row) => row.trainTypes.some((type) => selected.has(type))) : dataset.stations

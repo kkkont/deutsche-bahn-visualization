@@ -4,7 +4,7 @@ import type { ExpressionSpecification, GeoJSONSource } from 'maplibre-gl'
 import { useTranslation } from 'react-i18next'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import mapWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
-import { GERMANY_BOUNDS, lockToGermany } from './germanyBounds'
+import { lockToGermany } from './germanyBounds'
 import { DELAY_COLORS, DELAY_MAX_MINUTES } from '../data/delayColors'
 import { HEX_AREA_KM2, HEX_SIDE_METRES } from '../data/delayHexagons'
 import { binSideForZoom, buildZoomGrids, BIN_RESOLUTIONS } from '../data/zoomBins'
@@ -47,15 +47,6 @@ export function RailMap({ data, hourlyStations, hour, approximate, onScopeChange
     if (target) { onStationChange(null); setSelection({ kind: 'cell', cell: target, side }) }
   }
   const chooseStation = (id: string) => { onStationChange(id); setSelection({ kind: 'station', id }) }
-  const backToGermany = () => {
-    onStationChange(null)
-    setSelection(null)
-    mapRef.current?.fitBounds(GERMANY_BOUNDS, { padding: 24, linear: true,
-      duration: window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 750,
-      easing: (progress: number) => progress * progress * (3 - 2 * progress),
-    })
-    mapRef.current?.getCanvas().focus()
-  }
   const locale = i18n.resolvedLanguage ?? 'en'
   const count = new Intl.NumberFormat(locale)
   const decimal = new Intl.NumberFormat(locale, { maximumFractionDigits: 1, minimumFractionDigits: 1 })
@@ -220,7 +211,6 @@ export function RailMap({ data, hourlyStations, hour, approximate, onScopeChange
     <header className="rail-map-heading"><h2>{t('delayMapTitle')}</h2><span>{period} · {String(hour).padStart(2, '0')}:00 · {t('coverage', { count: data.stations.length })}</span></header>
     {data && <div className="rail-drill-scope" role="status">
       <strong>{t('zoomScope', { side: side / 1000 })}</strong>
-      <button type="button" className="rail-overview" onClick={backToGermany}>{t('backGermany')}</button>
       <details className="rail-map-help"><summary>{t('mapGuidance')}</summary><div>
         <p>{t('zoomHint', { regional: BIN_RESOLUTIONS[1].minZoom, local: BIN_RESOLUTIONS[2].minZoom })}</p>
         <p>{t('selectionHint')}</p>
