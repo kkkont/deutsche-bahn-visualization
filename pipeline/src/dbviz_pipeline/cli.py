@@ -20,7 +20,8 @@ PROCESSED_DIR = ROOT / "data" / "processed"
 FRONTEND_DATA_DIR = ROOT / "frontend" / "public" / "data"
 # The source grew from ~130 to ~5,300 stations in Nov 2025, so older months are not comparable.
 DEFAULT_WINDOW_MONTHS = 12
-DEFAULT_TOP_STATIONS = 1000
+# Busiest stations covering 80% of observed stops (~2,600 stations, ~95% of 50 km bins for 2025-11..2026-10).
+DEFAULT_STOP_COVERAGE = 0.8
 DEFAULT_SETUP_MONTHS = "2025-11..2026-10"
 
 
@@ -116,7 +117,8 @@ def setup(args: argparse.Namespace) -> None:
             path.unlink()
 
     station_path = args.out / "stations.geojson"
-    stations(argparse.Namespace(months=months, processed_dir=args.processed_dir, out=station_path, top=args.top))
+    stations(argparse.Namespace(months=months, processed_dir=args.processed_dir, out=station_path, top=args.top,
+                                coverage=args.coverage))
     for weekdays in (False, True):
         build(argparse.Namespace(months=months, processed_dir=args.processed_dir,
                                  stations=station_path, out=args.out, weekdays=weekdays))
@@ -164,9 +166,11 @@ def stations(args: argparse.Namespace) -> None:
         pl.col("observations").sum())
     observations = dict(zip(counts["eva"], counts["observations"]))
     source_url = read_meta(args.processed_dir, months[0])["sourceUrl"]
-    collection, unmatched = stations_geojson(download_db_stations(), observations, months, source_url, args.top or None)
+    collection, unmatched = stations_geojson(download_db_stations(), observations, months, source_url, args.top or None,
+                                              args.coverage)
     write_geojson(collection, args.out)
-    print(f"Wrote {len(collection['features'])} stations to {args.out}; {len(unmatched)} EVA IDs have no coordinates")
+    print(f"Wrote {len(collection['features'])} stations covering {collection['stopCoverage']:.1%} of observed stops "
+          f"to {args.out}; {len(unmatched)} EVA IDs have no coordinates")
 
 
 def list_months(args: argparse.Namespace) -> None:
@@ -185,8 +189,9 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     setup_parser.add_argument("--source", choices=["huggingface", "local"], default="huggingface")
     setup_parser.add_argument("--local-dir", type=Path, help="Folder with data-YYYY-MM.parquet files")
     setup_parser.add_argument("--keep-raw", action="store_true", help="Keep newly downloaded Parquet")
-    setup_parser.add_argument("--top", type=int, default=DEFAULT_TOP_STATIONS,
-                              help="Busiest stations shown on the map (0 = all)")
+    setup_parser.add_argument("--coverage", type=float, default=DEFAULT_STOP_COVERAGE,
+                              help="Share of observed stops the mapped busiest stations must cover (1 = all)")
+    setup_parser.add_argument("--top", type=int, default=0, help="Optional cap on mapped stations (0 = none)")
     setup_parser.add_argument("--out", type=Path, default=FRONTEND_DATA_DIR)
     setup_parser.set_defaults(run=setup)
 
@@ -210,8 +215,9 @@ def main(argv: Optional[Sequence[str]] = None) -> None:
     stations_parser = commands.add_parser("stations", help="Regenerate stations.geojson for cached months")
     stations_parser.add_argument("months", nargs="*", help="Defaults to the latest 12 cached months")
     stations_parser.add_argument("--out", type=Path, default=FRONTEND_DATA_DIR / "stations.geojson")
-    stations_parser.add_argument("--top", type=int, default=DEFAULT_TOP_STATIONS,
-                                 help="Busiest stations shown on the map (0 = all)")
+    stations_parser.add_argument("--coverage", type=float, default=DEFAULT_STOP_COVERAGE,
+                                 help="Share of observed stops the mapped busiest stations must cover (1 = all)")
+    stations_parser.add_argument("--top", type=int, default=0, help="Optional cap on mapped stations (0 = none)")
     stations_parser.set_defaults(run=stations)
 
     list_parser = commands.add_parser("list", help="Show cached months")

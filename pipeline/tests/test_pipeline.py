@@ -120,6 +120,20 @@ def test_stations_geojson_keeps_observed_evas_and_merges_aliases():
     assert all_stations["coverage"].startswith("All observed")
 
 
+def test_stations_geojson_keeps_fewest_busiest_stations_reaching_stop_coverage():
+    records = [{"id": eva, "name": eva, "location": {"latitude": 50, "longitude": 10}} for eva in ("1", "2", "3")]
+    observations = {"1": 60, "2": 25, "3": 10, "42": 5}
+
+    def kept(coverage):
+        collection, _ = stations_geojson(records, observations, ["2024-07"], "x", coverage=coverage)
+        return [feature["id"] for feature in collection["features"]], collection["stopCoverage"]
+
+    assert kept(0.6) == (["1"], 0.6)
+    assert kept(0.61) == (["1", "2"], 0.85)
+    assert kept(0.99) == (["1", "2", "3"], 0.95)
+    assert kept(1) == (["1", "2", "3"], 0.95)
+
+
 def test_parse_months_expands_ranges_across_years():
     assert parse_months(["2023-11..2024-02", "2024-01"]) == ["2023-11", "2023-12", "2024-01", "2024-02"]
     with pytest.raises(SystemExit):

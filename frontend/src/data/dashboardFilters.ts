@@ -51,7 +51,7 @@ export function filterDashboard(dataset: Dataset, locations: StationLocations, s
       || a.properties.id.localeCompare(b.properties.id))
   return {
     dataset: { ...dataset, stations, hourly },
-    locations: { ...locations, features: features.slice(0, 1000) },
+    locations: { ...locations, features },
   }
 }
 
