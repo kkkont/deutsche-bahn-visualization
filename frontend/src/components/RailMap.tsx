@@ -134,28 +134,31 @@ export function RailMap({ data, hourlyStations, hour, approximate, onScopeChange
       map.addSource('delay-hexagons', { type: 'geojson', data: cellFeatures(latest.current.cells.map((item) => refreshCell(item, new Map(latest.current.hourlyStations.map((station) => [station.stationId, station]))))),
         attribution: 'Train observations: Deutsche Bahn · CC BY 4.0 · piebro/deutsche-bahn-data' })
       map.addSource('selected-bin', { type: 'geojson', data: cellFeatures([]) })
+      // Bins go beneath the basemap's labels so town names stay readable.
+      const labelLayer = map.getStyle().layers.find((layer) => layer.type === 'symbol')?.id
       map.addLayer({ id: 'hex-fill', type: 'fill', source: 'delay-hexagons', paint: {
         'fill-color': color, 'fill-opacity': ['case', ['==', ['get', 'averageDelayMinutes'], null], 0, 0.72],
-      } })
+      } }, labelLayer)
       map.addLayer({ id: 'hex-outline', type: 'line', source: 'delay-hexagons', paint: {
         'line-color': '#666666', 'line-width': 1,
-      } })
+      } }, labelLayer)
       map.addLayer({ id: 'hex-missing', type: 'line', source: 'delay-hexagons',
         filter: ['==', ['get', 'averageDelayMinutes'], null],
-        paint: { 'line-color': '#333333', 'line-width': 1.5, 'line-dasharray': [3, 2] } })
+        paint: { 'line-color': '#333333', 'line-width': 1.5, 'line-dasharray': [3, 2] } }, labelLayer)
       map.addLayer({ id: 'selected-bin-outline', type: 'line', source: 'selected-bin', paint: {
         'line-color': '#222222', 'line-width': 3, 'line-dasharray': [4, 2],
-      } })
+      } }, labelLayer)
       map.addSource('stations', { type: 'geojson', data: stationFeatures(latest.current.data.stations),
         attribution: 'Station locations: Deutsche Bahn · CC BY 4.0 · db-stations' })
-      map.addLayer({ id: 'stations', type: 'circle', source: 'stations', paint: {
+      map.addLayer({ id: 'stations', type: 'circle', source: 'stations', minzoom: BIN_RESOLUTIONS[1].minZoom, paint: {
         'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, 3.5, 10, 7],
         'circle-color': '#77AADD', 'circle-stroke-color': '#222222', 'circle-stroke-width': 1,
       } })
       map.addLayer({ id: 'station-selected', type: 'circle', source: 'stations',
         filter: ['in', ['get', 'stationId'], ['literal', []]], paint: {
-          'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, 6.5, 10, 10],
-          'circle-color': '#77AADD', 'circle-opacity': 0, 'circle-stroke-color': '#222222', 'circle-stroke-width': 2,
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, 2, BIN_RESOLUTIONS[1].minZoom - 0.01, 3, BIN_RESOLUTIONS[1].minZoom, 6.5, 10, 8.5],
+          'circle-color': '#77AADD', 'circle-opacity': 0, 'circle-stroke-color': '#222222',
+          'circle-stroke-width': ['step', ['zoom'], 1, BIN_RESOLUTIONS[1].minZoom, 2],
         } })
       map.addLayer({ id: 'station-labels', type: 'symbol', source: 'stations', layout: {
         'visibility': latest.current.side < HEX_SIDE_METRES ? 'visible' : 'none',

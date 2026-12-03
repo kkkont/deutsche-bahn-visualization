@@ -172,40 +172,44 @@ export function DashboardFilters({
 
     </div>
 
-    <fieldset className="dashboard-month-filter" aria-busy={loadingMonths} disabled={loadingMonths || months.length === 0}>
-      <legend>{t('filterMonths')}</legend>
-      <div className="dashboard-month-buttons">
-        <button type="button" className="dashboard-month-reset" aria-pressed={allMonths}
-          onClick={() => onMonths([...months])}>{t('filterAllMonths')}</button>
-        {calendarMonths.map((group) => {
-          const selected = group.months.length > 0 && group.months.every((month) => effectiveMonths.includes(month))
-          const keepOne = selected && selectedCount === 1
-          return <button type="button" key={group.number} aria-pressed={selected && !allMonths}
-            disabled={!group.months.length || keepOne}
-            title={!group.months.length ? t('filterMonthUnavailable') : keepOne ? t('filterKeepOneMonth') : undefined}
-            onClick={() => onMonths(toggleCalendarMonth(months, effectiveMonths, group.number))}>
-            {monthLabel(group.number)}
-          </button>
-        })}
+    <div className="dashboard-period-filters">
+      <div className="dashboard-period-group">
+      <fieldset className="dashboard-month-filter" aria-busy={loadingMonths} disabled={loadingMonths || months.length === 0}>
+        <legend>{t('filterMonths')}</legend>
+        <div className="dashboard-month-buttons">
+          <button type="button" className="dashboard-month-reset" aria-pressed={allMonths}
+            onClick={() => onMonths([...months])}>{t('filterAllMonths')}</button>
+          {calendarMonths.map((group) => {
+            const selected = group.months.length > 0 && group.months.every((month) => effectiveMonths.includes(month))
+            const keepOne = selected && selectedCount === 1
+            return <button type="button" key={group.number} aria-pressed={selected && !allMonths}
+              disabled={!group.months.length || keepOne}
+              title={!group.months.length ? t('filterMonthUnavailable') : keepOne ? t('filterKeepOneMonth') : undefined}
+              onClick={() => onMonths(toggleCalendarMonth(months, effectiveMonths, group.number))}>
+              {monthLabel(group.number)}
+            </button>
+          })}
+        </div>
+      </fieldset>
+      <p className="dashboard-filter-note dashboard-month-status" role="status">
+        {loadingMonths ? t('filterLoadingMonths') : months.length === 0 ? t('filterNoMonths')
+          : t('filterMonthSelection', { count: selectedCount })}
+      </p>
       </div>
-    </fieldset>
-    <p className="dashboard-filter-note dashboard-month-status" role="status">
-      {loadingMonths ? t('filterLoadingMonths') : months.length === 0 ? t('filterNoMonths')
-        : t('filterMonthSelection', { count: selectedCount })}
-    </p>
-    <fieldset className="dashboard-month-filter" aria-busy={loadingMonths} disabled={loadingMonths || months.length === 0}>
-      <legend>{t('filterWeekday')}</legend>
-      <div className="dashboard-month-buttons">
-        <button type="button" className="dashboard-month-reset" aria-pressed={weekday === null}
-          onClick={() => onWeekday(null)}>{t('filterAllWeekdays')}</button>
-        {Array.from({ length: 7 }, (_, index) => {
-          const value = index + 1
-          const label = new Intl.DateTimeFormat(i18n.language, { weekday: 'short', timeZone: 'UTC' })
-            .format(new Date(Date.UTC(2024, 0, value)))
-          return <button type="button" key={value} aria-pressed={weekday === value}
-            onClick={() => onWeekday(value)}>{label}</button>
-        })}
-      </div>
-    </fieldset>
+      <fieldset className="dashboard-month-filter" aria-busy={loadingMonths} disabled={loadingMonths || months.length === 0}>
+        <legend>{t('filterWeekday')}</legend>
+        <div className="dashboard-month-buttons">
+          <button type="button" className="dashboard-month-reset" aria-pressed={weekday === null}
+            onClick={() => onWeekday(null)}>{t('filterAllWeekdays')}</button>
+          {Array.from({ length: 7 }, (_, index) => {
+            const value = index + 1
+            const label = new Intl.DateTimeFormat(i18n.language, { weekday: 'short', timeZone: 'UTC' })
+              .format(new Date(Date.UTC(2024, 0, value)))
+            return <button type="button" key={value} aria-pressed={weekday === value}
+              onClick={() => onWeekday(value)}>{label}</button>
+          })}
+        </div>
+      </fieldset>
+    </div>
   </div>
 }

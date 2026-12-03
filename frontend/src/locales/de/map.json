@@ -27,7 +27,7 @@
   "mapGuidance": "Kartenhinweise & Daten",
   "binTitle": "Hexagon {{id}} · {{side}} km",
   "zoomScope": "Automatisches Raster · {{side}} km Kantenlänge",
-  "zoomHint": "Zoomen ändert die Rastergröße: unter Zoom {{regional}} sind es 50 km, ab {{regional}} bis unter {{local}} 10 km und ab {{local}} 2 km Kantenlänge. Klicken öffnet Details, ohne die Karte zu bewegen.",
+  "zoomHint": "Zoomen ändert die Rastergröße: unter Zoom {{regional}} sind es 50 km, ab {{regional}} bis unter {{local}} 10 km und ab {{local}} 2 km Kantenlänge. Bahnhofsmarker erscheinen ab Zoom {{regional}}. Klicken öffnet Details, ohne die Karte zu bewegen.",
   "selectionHint": "Das Raster umfasst das gesamte kartierte Netz. Beim Zoomen bleiben ausgewählte Bahnhöfe und ihr verknüpfter Tagesverlauf erhalten. Die gestrichelte Kontur markiert das ausgewählte Hexagon; neue Hexagonfarben beschreiben alle Bahnhöfe der jeweiligen Zelle.",
   "preservedSelection": "Auswahl bleibt erhalten: Die Bahnhöfe dieses {{side}}-km-Hexagons bestimmen weiterhin die Diagramme. Ein neues Hexagon ändert die Gruppe."
 }

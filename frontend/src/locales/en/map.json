@@ -27,7 +27,7 @@
   "mapGuidance": "Map guidance & data",
   "binTitle": "Bin {{id}} · {{side}} km",
   "zoomScope": "Automatic bins · {{side}} km sides",
-  "zoomHint": "Zoom to change bin size: below zoom {{regional}}, 50 km sides; from zoom {{regional}} to below {{local}}, 10 km; zoom {{local}} and above, 2 km. Clicking bins or stations opens details without moving the map.",
+  "zoomHint": "Zoom to change bin size: below zoom {{regional}}, 50 km sides; from zoom {{regional}} to below {{local}}, 10 km; zoom {{local}} and above, 2 km. Station markers appear from zoom {{regional}}. Clicking bins or stations opens details without moving the map.",
   "selectionHint": "The grids cover the full mapped network. Zooming preserves the selected stations and their linked chart profile. The dashed outline marks the selected bin; new bin colours describe all stations in each current cell.",
   "preservedSelection": "Selection kept: this {{side}} km bin’s stations still drive the charts. Select a new bin to change the group."
 }
