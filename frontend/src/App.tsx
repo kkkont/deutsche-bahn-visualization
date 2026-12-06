@@ -21,6 +21,7 @@ function App() {
   const [failed, setFailed] = useState(false)
   const [hour, setHour] = useState(12)
   const [playing, setPlaying] = useState(false)
+  const [chartView, setChartView] = useState<'line' | 'clock'>('line')
   const [speed, setSpeed] = useState(1)
   const [scope, setScope] = useState<MapScope>({ stationIds: [], name: null })
   const [stationId, setStationId] = useState<string | null>(null)
@@ -177,8 +178,19 @@ function App() {
             <RailMap data={model} hourlyStations={stationHours[hour]} hour={hour} approximate={approximate}
               onScopeChange={changeScope} stationId={stationId} onStationChange={setStationId} />
           </section>
-          <HourlyPulse approximate={approximate} hours={hours} hour={hour} playing={playing} onHour={chooseHour} scopeLabel={scopeLabel} />
-          <DelayClock data={clockData} selectedHour={hour} onHour={chooseHour} scopeLabel={scopeLabel} playing={playing} approximate={approximate} />
+          <section className="linked-chart-panel" aria-label={chartText('hourlyViews')}>
+            <div className="chart-view-switch" role="group" aria-label={chartText('chartView')}>
+              <button type="button" aria-pressed={chartView === 'line'} onClick={() => setChartView('line')}>
+                {chartText('lineView')}
+              </button>
+              <button type="button" aria-pressed={chartView === 'clock'} onClick={() => setChartView('clock')}>
+                {chartText('clockView')}
+              </button>
+            </div>
+            {chartView === 'line'
+              ? <HourlyPulse approximate={approximate} hours={hours} hour={hour} playing={playing} onHour={chooseHour} scopeLabel={scopeLabel} />
+              : <DelayClock data={clockData} selectedHour={hour} onHour={chooseHour} scopeLabel={scopeLabel} playing={playing} approximate={approximate} />}
+          </section>
         </section>
       </>}
     </main>

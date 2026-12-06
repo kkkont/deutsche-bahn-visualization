@@ -1,5 +1,9 @@
 {
   "clockTitle": "24-Stunden-Verspätungsuhr",
+  "hourlyViews": "Stündliche Verspätungsdiagramme",
+  "chartView": "Diagrammansicht",
+  "lineView": "Liniendiagramm",
+  "clockView": "24-Stunden-Uhr",
   "clockMeanDelay": "Mittlere Verspätung",
   "clockDelayValue": "{{value}} Min.",
   "clockHourLabel": "{{hour}}: {{delay}}",
@@ -22,7 +26,7 @@
   "mappedCount_one": "{{count}} kartierter Bahnhof",
   "mappedCount_other": "{{count}} kartierte Bahnhöfe",
   "dashboardFilters": "Dashboard-Filter und Wiedergabe",
-  "clockInteract": "Eine Stunde hier oder im Liniendiagramm aktualisiert alle drei Ansichten.",
+  "clockInteract": "Eine Stunde auswählen, um die Karte und beide Diagrammansichten zu aktualisieren.",
   "profileDetails": "Zeitraum & Quelle",
   "filterStation": "Bahnhof",
   "filterAllStations": "Alle Bahnhöfe",

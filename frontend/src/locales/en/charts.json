@@ -1,5 +1,9 @@
 {
   "clockTitle": "24-hour delay clock",
+  "hourlyViews": "Hourly delay charts",
+  "chartView": "Chart view",
+  "lineView": "Line chart",
+  "clockView": "24-hour clock",
   "clockMeanDelay": "Average delay",
   "clockDelayValue": "{{value}} min",
   "clockHourLabel": "{{hour}}: {{delay}}",
@@ -22,7 +26,7 @@
   "mappedCount_one": "{{count}} mapped station",
   "mappedCount_other": "{{count}} mapped stations",
   "dashboardFilters": "Dashboard filters and playback",
-  "clockInteract": "Choose an hour here or in the line chart to update all three views.",
+  "clockInteract": "Choose an hour to update the map and both chart views.",
   "profileDetails": "Period & source",
   "filterStation": "Station",
   "filterAllStations": "All stations",
