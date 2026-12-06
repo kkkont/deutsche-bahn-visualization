@@ -94,6 +94,7 @@ export function RailMap({ data, hourlyStations, hour, approximate, selection, se
     source?.setData(stationFeatures(data.stations))
   }, [data.stations, status])
 
+
   useEffect(() => {
     if (!containerRef.current) return
     const map = new MapLibreMap({

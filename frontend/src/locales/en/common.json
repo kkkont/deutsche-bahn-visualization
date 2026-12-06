@@ -4,5 +4,9 @@
   "title": "Germany",
   "loading": "Loading the station dataset…",
   "dataError": "The local dataset could not be loaded. Run data setup as described in the project README.",
-  "switchLanguage": "Switch interface language"
+  "switchLanguage": "Switch interface language",
+  "darkMode": "Dark",
+  "lightMode": "Light",
+  "switchToDark": "Switch to dark mode",
+  "switchToLight": "Switch to light mode"
 }

@@ -4,5 +4,9 @@
   "title": "Deutschland",
   "loading": "Bahnhofsdaten werden geladen …",
   "dataError": "Der lokale Datensatz konnte nicht geladen werden. Führe die Dateneinrichtung gemäß README aus.",
-  "switchLanguage": "Oberflächensprache wechseln"
+  "switchLanguage": "Oberflächensprache wechseln",
+  "darkMode": "Dunkel",
+  "lightMode": "Hell",
+  "switchToDark": "Zum dunklen Modus wechseln",
+  "switchToLight": "Zum hellen Modus wechseln"
 }

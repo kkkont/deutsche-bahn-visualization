@@ -1,3 +1,5 @@
+import { applyAppearance, initialAppearance } from './data/appearance'
+import type { Appearance } from './data/appearance'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { RailMap } from './components/RailMap'
@@ -25,6 +27,8 @@ function App() {
   const [loaded, setLoaded] = useState<{ dataset: Dataset; locations: StationLocations } | null>(null)
   const [failed, setFailed] = useState(false)
   const [hour, setHour] = useState(12)
+  const [appearance, setAppearance] = useState<Appearance>(initialAppearance)
+  useEffect(() => applyAppearance(appearance), [appearance])
   const [playing, setPlaying] = useState(false)
   const [chartView, setChartView] = useState<'line' | 'clock'>('line')
   const [compareAllGroups, setCompareAllGroups] = useState(false)
@@ -201,6 +205,11 @@ function App() {
           <span className="brand-mark">DB</span><span className="brand-name">{t('common:brand')}</span>
         </a>
         <div className="topbar-right">
+          <button type="button" className="appearance-toggle" onClick={() => setAppearance((value) => value === 'dark' ? 'light' : 'dark')}
+            aria-label={t(appearance === 'dark' ? 'switchToLight' : 'switchToDark')}
+            title={t(appearance === 'dark' ? 'switchToLight' : 'switchToDark')}>
+            {t(appearance === 'dark' ? 'lightMode' : 'darkMode')}
+          </button>
           <button className="language-toggle" onClick={changeLanguage} aria-label={t('common:switchLanguage')}>
             {i18n.resolvedLanguage?.startsWith('de') ? 'EN' : 'DE'}
           </button>
