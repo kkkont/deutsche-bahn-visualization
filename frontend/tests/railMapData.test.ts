@@ -80,15 +80,15 @@ test('selected months and services drive the same ranked stations and weighted h
   assert.equal(formatMonths(combined.months!, 'en'), 'Jan 2026, Mar 2026')
 })
 
-test('dashboard keeps at most the 1000 busiest matching stations', () => {
+test('dashboard retains every matching mapped station in observation-ranked order', () => {
   const ids = Array.from({ length: 1001 }, (_, index) => `s${index}`)
   const geo: StationLocations = { type: 'FeatureCollection', features: ids.map((id) => ({
     type: 'Feature', geometry: { type: 'Point', coordinates: [10, 52] }, properties: { id, name: id },
   })) }
   const filtered = filterDashboard(dataset(ids.map((id, index) => row(id, index + 1, 0))), geo, ['ICE'])
-  assert.equal(filtered.locations.features.length, 1000)
+  assert.equal(filtered.locations.features.length, 1001)
   assert.equal(filtered.locations.features[0].properties.id, 's1000')
-  assert.ok(!filtered.locations.features.some((feature) => feature.properties.id === 's0'))
+  assert.equal(filtered.locations.features.at(-1)?.properties.id, 's0')
 })
 
 test('current annual export maps stations once and conserves all measured stops', () => {

@@ -6,7 +6,7 @@ import pytest
 
 from dbviz_pipeline.build import build_outputs, load_station_lookup
 from dbviz_pipeline.cli import main, parse_months
-from dbviz_pipeline.partials import summarize_month
+from dbviz_pipeline.partials import hourly_cache_current, summarize_month, summarize_weekdays
 from dbviz_pipeline.stations import stations_geojson
 
 STATIONS = {
@@ -61,6 +61,7 @@ def test_summarizes_station_and_hour(stations):
     assert station["averageDelayMinutes"] == 7
     assert station["totalDelayMinutes"] == 14
     assert station["delayedOverFivePercent"] == 50
+    assert station["delayedOverFiveCount"] == station["delayObservations"] / 2
     assert station["cancelledPercent"] == 50
     assert [point["hour"] for point in result["hourly"]] == [8, 9]
     assert [point["delayObservations"] for point in result["hourly"]] == [1, 1]
@@ -156,7 +157,8 @@ def test_ingest_local_files_then_build(tmp_path):
     assert (raw / "data-2024-07.parquet").exists()
     result = json.loads((out / "demo.json").read_text(encoding="utf-8"))
     assert result["hourly"] == [{"stationId": "8000261", "trainType": "ICE", "hour": 10,
-                                  "totalDelayMinutes": 4, "averageDelayMinutes": 4, "delayObservations": 1}]
+                                  "totalDelayMinutes": 4, "averageDelayMinutes": 4, "delayObservations": 1,
+                                  "observations": 1, "delayedOverFiveCount": 0}]
     assert result["stations"][0]["stationName"] == "München Hbf"
     month = json.loads((out / "months" / "2024-07.json").read_text(encoding="utf-8"))
     assert month.pop("generatedAt")
@@ -248,3 +250,46 @@ def test_setup_builds_all_dashboard_files_from_fresh_local_source(tmp_path, monk
     assert len(list((out / "weekdays" / "2024-07").glob("*.json"))) == 7
     (raw / "data-2024-07.parquet").unlink()
     main(args)
+
+
+def test_hourly_reliability_uses_strict_threshold_and_measured_denominator(stations):
+    frame = pl.concat([
+        rows("8011160", [-2, 0, 5, 6, None], [datetime(2024, 7, 1, 8)] * 5),
+        rows("8011160", [12], [datetime(2024, 7, 2, 9)]),
+    ])
+    outputs, _ = build([frame], stations)
+    eight, nine = outputs["demo.json"]["hourly"]
+    assert (eight["observations"], eight["delayObservations"], eight["delayedOverFiveCount"]) == (5, 4, 1)
+    assert eight["totalDelayMinutes"] == 9
+    assert (nine["observations"], nine["delayObservations"], nine["delayedOverFiveCount"]) == (1, 1, 1)
+    weekdays = summarize_weekdays(frame.lazy())["station_hour"].sort("weekday")
+    assert weekdays["weekday"].to_list() == [1, 2]
+    assert weekdays["observations"].to_list() == [5, 1]
+    assert weekdays["delay_count"].to_list() == [4, 1]
+    assert weekdays["over_five_count"].to_list() == [1, 1]
+
+
+@pytest.mark.parametrize("filename", ["station_hour.parquet", "weekday_station_hour.parquet"])
+def test_setup_upgrades_legacy_hourly_caches(tmp_path, monkeypatch, filename):
+    raw = tmp_path / "raw"
+    raw.mkdir()
+    rows("8011160", [6, 0], [datetime(2024, 7, 1, 8)] * 2).write_parquet(raw / "data-2024-07.parquet")
+    monkeypatch.setattr("dbviz_pipeline.cli.download_db_stations", lambda: [
+        {"id": "8011160", "additionalIds": [], "name": "Berlin Hbf",
+         "location": {"latitude": 52.5, "longitude": 13.4}},
+    ])
+    processed, out = tmp_path / "processed", tmp_path / "out"
+    args = ["--processed-dir", str(processed), "setup", "2024-07", "--source", "local",
+            "--local-dir", str(raw), "--out", str(out)]
+    main(args)
+    cache = processed / "2024-07" / filename
+    pl.read_parquet(cache).drop("observations", "over_five_count").write_parquet(cache)
+    assert not hourly_cache_current(cache)
+    if filename == "station_hour.parquet":
+        with pytest.raises(ValueError, match="Hourly reliability counts"):
+            main(["--processed-dir", str(processed), "build", "2024-07",
+                  "--stations", str(out / "stations.geojson"), "--out", str(out)])
+    main(args)
+    assert hourly_cache_current(cache)
+    assert json.loads((out / "demo.json").read_text())["hourly"][0]["delayedOverFiveCount"] == 1
+    assert json.loads((out / "weekdays" / "2024-07" / "1.json").read_text())["hourly"][0]["delayedOverFiveCount"] == 1

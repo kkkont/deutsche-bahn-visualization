@@ -8,6 +8,7 @@ from pathlib import Path
 from typing import Dict, List, Optional, Sequence, Tuple
 
 import polars as pl
+from .partials import HOURLY_RELIABILITY_COLUMNS
 
 STATION_COLUMNS = ["station_id", "station_name", "latitude", "longitude"]
 
@@ -38,6 +39,8 @@ def build_outputs(
 ) -> Tuple[Dict[str, dict], List[str]]:
     """Return ``{filename: json}`` and the EVA IDs that are not in ``stations``."""
     months = sorted(months)
+    if not HOURLY_RELIABILITY_COLUMNS.issubset(tables["station_hour"].columns):
+        raise ValueError("Hourly reliability counts are missing from cached summaries. Run `dbviz setup` to upgrade them.")
     unmapped = sorted(set(tables["station_type"]["eva"].drop_nulls()) - set(stations["eva"]))
     meta = {
         "period": months[0] if len(months) == 1 else f"{months[0]}/{months[-1]}",
@@ -66,12 +69,13 @@ def build_outputs(
         "totalDelayMinutes": row["delay_sum"] or 0,
         "averageDelayMinutes": _ratio(row["delay_sum"], row["delay_count"]) or 0,
         "delayedOverFivePercent": _ratio(row["over_five_count"], row["delay_count"], 100) or 0,
+        "delayedOverFiveCount": row["over_five_count"] or 0,
         "cancelledPercent": _ratio(row["cancelled_count"] or 0, row["observations"], 100) or 0,
     } for row in station_types.iter_rows(named=True)]
 
     station_hours = mapped("station_hour").filter(pl.col("hour").is_not_null()).group_by(
         "station_id", "train_type", "hour",
-    ).agg(pl.col(*sums).sum()).sort("station_id", "train_type", "hour")
+    ).agg(pl.col(*sums, "observations", "over_five_count").sum()).sort("station_id", "train_type", "hour")
     hourly = [{
         "stationId": row["station_id"],
         "trainType": row["train_type"],
@@ -79,6 +83,8 @@ def build_outputs(
         "totalDelayMinutes": row["delay_sum"] or 0,
         "averageDelayMinutes": _ratio(row["delay_sum"], row["delay_count"]) or 0,
         "delayObservations": row["delay_count"],
+        "observations": row["observations"],
+        "delayedOverFiveCount": row["over_five_count"] or 0,
     } for row in station_hours.iter_rows(named=True)]
 
     return {"demo.json": {**meta, "stations": station_rows, "hourly": hourly}}, unmapped

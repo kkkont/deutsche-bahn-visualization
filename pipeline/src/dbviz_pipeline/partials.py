@@ -16,6 +16,12 @@ import polars as pl
 from .sources import REQUIRED_COLUMNS
 
 TABLES = ("station_type", "station_hour")
+HOURLY_RELIABILITY_COLUMNS = {"observations", "over_five_count"}
+
+
+def hourly_cache_current(path: Path) -> bool:
+    """Older caches have delay sums/counts but cannot supply hourly late rates."""
+    return path.is_file() and HOURLY_RELIABILITY_COLUMNS.issubset(pl.read_parquet_schema(path))
 
 
 def normalize_eva(column: pl.Expr) -> pl.Expr:
@@ -43,7 +49,10 @@ def summarize_month(frame: pl.LazyFrame) -> Dict[str, pl.DataFrame]:
             (pl.col("delay") > 5).sum().alias("over_five_count"),
             pl.col("cancelled").sum().alias("cancelled_count"),
         ),
-        prepared.group_by("eva", "train_type", "hour").agg(*delay),
+        prepared.group_by("eva", "train_type", "hour").agg(
+            pl.len().alias("observations"), *delay,
+            (pl.col("delay") > 5).sum().alias("over_five_count"),
+        ),
     ]
     return dict(zip(TABLES, pl.collect_all(queries)))
 
@@ -67,7 +76,10 @@ def summarize_weekdays(frame: pl.LazyFrame) -> Dict[str, pl.DataFrame]:
             (pl.col("delay") > 5).sum().alias("over_five_count"),
             pl.col("cancelled").sum().alias("cancelled_count"),
         ),
-        prepared.group_by("eva", "train_type", "hour", "weekday").agg(*delay),
+        prepared.group_by("eva", "train_type", "hour", "weekday").agg(
+            pl.len().alias("observations"), *delay,
+            (pl.col("delay") > 5).sum().alias("over_five_count"),
+        ),
     ]
     return dict(zip(TABLES, pl.collect_all(queries)))
 
@@ -93,6 +105,9 @@ def read_months(processed_dir: Path, months: Iterable[str]) -> Dict[str, pl.Data
     missing = [month for month in months if not (processed_dir / month / "meta.json").is_file()]
     if missing:
         raise FileNotFoundError(f"Months not ingested yet: {', '.join(missing)}. Run `dbviz ingest` first.")
+    outdated = [month for month in months if not hourly_cache_current(processed_dir / month / "station_hour.parquet")]
+    if outdated:
+        raise ValueError(f"Hourly reliability counts missing for {', '.join(outdated)}. Run `dbviz setup` to upgrade caches.")
     return {
         name: pl.concat([pl.read_parquet(processed_dir / month / f"{name}.parquet") for month in months])
         for name in TABLES

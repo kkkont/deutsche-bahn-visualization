@@ -1,0 +1,1226 @@
+{
+  "period": "2025-11/2026-10",
+  "datasetGeneratedAt": "2026-12-06T18:09:53.915536+00:00",
+  "source": "https://huggingface.co/datasets/piebro/deutsche-bahn-data",
+  "mappedStations": 2570,
+  "rawServiceLabels": 229,
+  "observations": 142910306,
+  "delayObservations": 141700937,
+  "groups": [
+    {
+      "id": "ice",
+      "observations": 2264019,
+      "delayObservations": 2264019,
+      "codes": [
+        {
+          "code": "ice",
+          "observations": 6,
+          "delayObservations": 6
+        },
+        {
+          "code": "ICE",
+          "observations": 2264013,
+          "delayObservations": 2264013
+        }
+      ]
+    },
+    {
+      "id": "intercity",
+      "observations": 737753,
+      "delayObservations": 737753,
+      "codes": [
+        {
+          "code": "EC",
+          "observations": 55678,
+          "delayObservations": 55678
+        },
+        {
+          "code": "ic",
+          "observations": 18,
+          "delayObservations": 18
+        },
+        {
+          "code": "IC",
+          "observations": 682057,
+          "delayObservations": 682057
+        }
+      ]
+    },
+    {
+      "id": "otherLongDistance",
+      "observations": 195996,
+      "delayObservations": 195996,
+      "codes": [
+        {
+          "code": "ECE",
+          "observations": 42636,
+          "delayObservations": 42636
+        },
+        {
+          "code": "FLX",
+          "observations": 63555,
+          "delayObservations": 63555
+        },
+        {
+          "code": "FLX20",
+          "observations": 10,
+          "delayObservations": 10
+        },
+        {
+          "code": "FLX30",
+          "observations": 27,
+          "delayObservations": 27
+        },
+        {
+          "code": "RJ",
+          "observations": 59065,
+          "delayObservations": 59065
+        },
+        {
+          "code": "RJX",
+          "observations": 13309,
+          "delayObservations": 13309
+        },
+        {
+          "code": "TGV",
+          "observations": 17394,
+          "delayObservations": 17394
+        }
+      ]
+    },
+    {
+      "id": "regionalExpress",
+      "observations": 13180700,
+      "delayObservations": 13180700,
+      "codes": [
+        {
+          "code": "FEX",
+          "observations": 14925,
+          "delayObservations": 14925
+        },
+        {
+          "code": "IRE",
+          "observations": 99,
+          "delayObservations": 99
+        },
+        {
+          "code": "MEX",
+          "observations": 221960,
+          "delayObservations": 221960
+        },
+        {
+          "code": "re",
+          "observations": 8,
+          "delayObservations": 8
+        },
+        {
+          "code": "RE",
+          "observations": 12943642,
+          "delayObservations": 12943642
+        },
+        {
+          "code": "RE 4",
+          "observations": 11,
+          "delayObservations": 11
+        },
+        {
+          "code": "RE1",
+          "observations": 8,
+          "delayObservations": 8
+        },
+        {
+          "code": "RE100",
+          "observations": 2,
+          "delayObservations": 2
+        },
+        {
+          "code": "RE6",
+          "observations": 8,
+          "delayObservations": 8
+        },
+        {
+          "code": "RE8",
+          "observations": 20,
+          "delayObservations": 20
+        },
+        {
+          "code": "RE89",
+          "observations": 13,
+          "delayObservations": 13
+        },
+        {
+          "code": "RE90",
+          "observations": 4,
+          "delayObservations": 4
+        }
+      ]
+    },
+    {
+      "id": "regionalStopping",
+      "observations": 13066501,
+      "delayObservations": 13066501,
+      "codes": [
+        {
+          "code": "Rb",
+          "observations": 7,
+          "delayObservations": 7
+        },
+        {
+          "code": "RB",
+          "observations": 13066474,
+          "delayObservations": 13066474
+        },
+        {
+          "code": "RB31",
+          "observations": 5,
+          "delayObservations": 5
+        },
+        {
+          "code": "RB39",
+          "observations": 9,
+          "delayObservations": 9
+        },
+        {
+          "code": "RB81",
+          "observations": 6,
+          "delayObservations": 6
+        }
+      ]
+    },
+    {
+      "id": "suburban",
+      "observations": 77547330,
+      "delayObservations": 77547330,
+      "codes": [
+        {
+          "code": "S",
+          "observations": 77546917,
+          "delayObservations": 77546917
+        },
+        {
+          "code": "S 41",
+          "observations": 3,
+          "delayObservations": 3
+        },
+        {
+          "code": "S 8",
+          "observations": 22,
+          "delayObservations": 22
+        },
+        {
+          "code": "S 9",
+          "observations": 16,
+          "delayObservations": 16
+        },
+        {
+          "code": "S3",
+          "observations": 205,
+          "delayObservations": 205
+        },
+        {
+          "code": "S41",
+          "observations": 56,
+          "delayObservations": 56
+        },
+        {
+          "code": "S42",
+          "observations": 87,
+          "delayObservations": 87
+        },
+        {
+          "code": "S8",
+          "observations": 1,
+          "delayObservations": 1
+        },
+        {
+          "code": "S9",
+          "observations": 23,
+          "delayObservations": 23
+        }
+      ]
+    },
+    {
+      "id": "otherRegional",
+      "observations": 28947069,
+      "delayObservations": 28947069,
+      "codes": [
+        {
+          "code": "ABR",
+          "observations": 779798,
+          "delayObservations": 779798
+        },
+        {
+          "code": "ag",
+          "observations": 857462,
+          "delayObservations": 857462
+        },
+        {
+          "code": "AKN",
+          "observations": 80866,
+          "delayObservations": 80866
+        },
+        {
+          "code": "ALX",
+          "observations": 65944,
+          "delayObservations": 65944
+        },
+        {
+          "code": "ARV",
+          "observations": 1983849,
+          "delayObservations": 1983849
+        },
+        {
+          "code": "AVG",
+          "observations": 1335912,
+          "delayObservations": 1335912
+        },
+        {
+          "code": "brb",
+          "observations": 26,
+          "delayObservations": 26
+        },
+        {
+          "code": "BRB",
+          "observations": 1797179,
+          "delayObservations": 1797179
+        },
+        {
+          "code": "CAN",
+          "observations": 312140,
+          "delayObservations": 312140
+        },
+        {
+          "code": "CB",
+          "observations": 166533,
+          "delayObservations": 166533
+        },
+        {
+          "code": "EB",
+          "observations": 546903,
+          "delayObservations": 546903
+        },
+        {
+          "code": "ENO",
+          "observations": 164248,
+          "delayObservations": 164248
+        },
+        {
+          "code": "ERB",
+          "observations": 1794925,
+          "delayObservations": 1794925
+        },
+        {
+          "code": "erx",
+          "observations": 604933,
+          "delayObservations": 604933
+        },
+        {
+          "code": "EVB",
+          "observations": 78076,
+          "delayObservations": 78076
+        },
+        {
+          "code": "GA",
+          "observations": 29,
+          "delayObservations": 29
+        },
+        {
+          "code": "HLB",
+          "observations": 2380923,
+          "delayObservations": 2380923
+        },
+        {
+          "code": "me",
+          "observations": 3,
+          "delayObservations": 3
+        },
+        {
+          "code": "ME",
+          "observations": 449951,
+          "delayObservations": 449951
+        },
+        {
+          "code": "MRB",
+          "observations": 632951,
+          "delayObservations": 632951
+        },
+        {
+          "code": "NBE",
+          "observations": 569679,
+          "delayObservations": 569679
+        },
+        {
+          "code": "NEB",
+          "observations": 467475,
+          "delayObservations": 467475
+        },
+        {
+          "code": "NWB",
+          "observations": 1539547,
+          "delayObservations": 1539547
+        },
+        {
+          "code": "NX",
+          "observations": 1902729,
+          "delayObservations": 1902729
+        },
+        {
+          "code": "OE",
+          "observations": 1064682,
+          "delayObservations": 1064682
+        },
+        {
+          "code": "OPB",
+          "observations": 144384,
+          "delayObservations": 144384
+        },
+        {
+          "code": "RRB",
+          "observations": 1007470,
+          "delayObservations": 1007470
+        },
+        {
+          "code": "RT",
+          "observations": 472310,
+          "delayObservations": 472310
+        },
+        {
+          "code": "SBH",
+          "observations": 1587855,
+          "delayObservations": 1587855
+        },
+        {
+          "code": "stb",
+          "observations": 46169,
+          "delayObservations": 46169
+        },
+        {
+          "code": "STB",
+          "observations": 474363,
+          "delayObservations": 474363
+        },
+        {
+          "code": "SWE",
+          "observations": 1001501,
+          "delayObservations": 1001501
+        },
+        {
+          "code": "TD",
+          "observations": 21415,
+          "delayObservations": 21415
+        },
+        {
+          "code": "TL",
+          "observations": 253518,
+          "delayObservations": 253518
+        },
+        {
+          "code": "TLX",
+          "observations": 150935,
+          "delayObservations": 150935
+        },
+        {
+          "code": "TR",
+          "observations": 638674,
+          "delayObservations": 638674
+        },
+        {
+          "code": "VBG",
+          "observations": 244092,
+          "delayObservations": 244092
+        },
+        {
+          "code": "VIA",
+          "observations": 1530245,
+          "delayObservations": 1530245
+        },
+        {
+          "code": "vlx",
+          "observations": 1171324,
+          "delayObservations": 1171324
+        },
+        {
+          "code": "WBA",
+          "observations": 72369,
+          "delayObservations": 72369
+        },
+        {
+          "code": "WEG",
+          "observations": 74572,
+          "delayObservations": 74572
+        },
+        {
+          "code": "WFB",
+          "observations": 479110,
+          "delayObservations": 479110
+        }
+      ]
+    },
+    {
+      "id": "night",
+      "observations": 88214,
+      "delayObservations": 88214,
+      "codes": [
+        {
+          "code": "EN",
+          "observations": 24748,
+          "delayObservations": 24748
+        },
+        {
+          "code": "NJ",
+          "observations": 63466,
+          "delayObservations": 63466
+        }
+      ]
+    },
+    {
+      "id": "busReplacement",
+      "observations": 3206470,
+      "delayObservations": 3206470,
+      "codes": [
+        {
+          "code": "bus",
+          "observations": 60,
+          "delayObservations": 60
+        },
+        {
+          "code": "bUS",
+          "observations": 16,
+          "delayObservations": 16
+        },
+        {
+          "code": "Bus",
+          "observations": 3204517,
+          "delayObservations": 3204517
+        },
+        {
+          "code": "BUs",
+          "observations": 11,
+          "delayObservations": 11
+        },
+        {
+          "code": "BUS",
+          "observations": 44,
+          "delayObservations": 44
+        },
+        {
+          "code": "RBBUs",
+          "observations": 1,
+          "delayObservations": 1
+        },
+        {
+          "code": "RBUS",
+          "observations": 2,
+          "delayObservations": 2
+        },
+        {
+          "code": "Sev",
+          "observations": 10,
+          "delayObservations": 10
+        },
+        {
+          "code": "SEV",
+          "observations": 1781,
+          "delayObservations": 1781
+        },
+        {
+          "code": "Taxi",
+          "observations": 5,
+          "delayObservations": 5
+        },
+        {
+          "code": "TAXI",
+          "observations": 23,
+          "delayObservations": 23
+        }
+      ]
+    },
+    {
+      "id": "unclassified",
+      "observations": 3676254,
+      "delayObservations": 2466885,
+      "codes": [
+        {
+          "code": "-",
+          "observations": 450,
+          "delayObservations": 450
+        },
+        {
+          "code": "---",
+          "observations": 42,
+          "delayObservations": 42
+        },
+        {
+          "code": ".",
+          "observations": 6,
+          "delayObservations": 6
+        },
+        {
+          "code": "19691",
+          "observations": 3,
+          "delayObservations": 3
+        },
+        {
+          "code": "2",
+          "observations": 6,
+          "delayObservations": 6
+        },
+        {
+          "code": "20029",
+          "observations": 4,
+          "delayObservations": 4
+        },
+        {
+          "code": "2861",
+          "observations": 17,
+          "delayObservations": 17
+        },
+        {
+          "code": "5150",
+          "observations": 4,
+          "delayObservations": 4
+        },
+        {
+          "code": "7455",
+          "observations": 1,
+          "delayObservations": 1
+        },
+        {
+          "code": "86870",
+          "observations": 1,
+          "delayObservations": 1
+        },
+        {
+          "code": "99991",
+          "observations": 12,
+          "delayObservations": 12
+        },
+        {
+          "code": "AKE",
+          "observations": 20,
+          "delayObservations": 20
+        },
+        {
+          "code": "Ast",
+          "observations": 1,
+          "delayObservations": 1
+        },
+        {
+          "code": "AZS",
+          "observations": 573,
+          "delayObservations": 573
+        },
+        {
+          "code": "Bav",
+          "observations": 7,
+          "delayObservations": 7
+        },
+        {
+          "code": "BBNV",
+          "observations": 1,
+          "delayObservations": 1
+        },
+        {
+          "code": "BBUS",
+          "observations": 8,
+          "delayObservations": 8
+        },
+        {
+          "code": "BE",
+          "observations": 11643,
+          "delayObservations": 11643
+        },
+        {
+          "code": "Bev",
+          "observations": 3,
+          "delayObservations": 3
+        },
+        {
+          "code": "BEV",
+          "observations": 13,
+          "delayObservations": 13
+        },
+        {
+          "code": "Bnv",
+          "observations": 13,
+          "delayObservations": 13
+        },
+        {
+          "code": "BNV",
+          "observations": 698,
+          "delayObservations": 698
+        },
+        {
+          "code": "BOB",
+          "observations": 40685,
+          "delayObservations": 40685
+        },
+        {
+          "code": "Bs",
+          "observations": 3,
+          "delayObservations": 3
+        },
+        {
+          "code": "BSB",
+          "observations": 1,
+          "delayObservations": 1
+        },
+        {
+          "code": "BSBV",
+          "observations": 3,
+          "delayObservations": 3
+        },
+        {
+          "code": "Bsc",
+          "observations": 4,
+          "delayObservations": 4
+        },
+        {
+          "code": "BSEV",
+          "observations": 15,
+          "delayObservations": 15
+        },
+        {
+          "code": "bsv",
+          "observations": 177,
+          "delayObservations": 177
+        },
+        {
+          "code": "bSV",
+          "observations": 5,
+          "delayObservations": 5
+        },
+        {
+          "code": "Bsv",
+          "observations": 1570,
+          "delayObservations": 1570
+        },
+        {
+          "code": "BsV",
+          "observations": 8,
+          "delayObservations": 8
+        },
+        {
+          "code": "BSv",
+          "observations": 24,
+          "delayObservations": 24
+        },
+        {
+          "code": "Bsvvl",
+          "observations": 6,
+          "delayObservations": 6
+        },
+        {
+          "code": "BUSRE",
+          "observations": 20,
+          "delayObservations": 20
+        },
+        {
+          "code": "Bv",
+          "observations": 1,
+          "delayObservations": 1
+        },
+        {
+          "code": "bvs",
+          "observations": 6,
+          "delayObservations": 6
+        },
+        {
+          "code": "Bvs",
+          "observations": 161,
+          "delayObservations": 161
+        },
+        {
+          "code": "BVS",
+          "observations": 15,
+          "delayObservations": 15
+        },
+        {
+          "code": "CLB",
+          "observations": 2,
+          "delayObservations": 2
+        },
+        {
+          "code": "D",
+          "observations": 1666,
+          "delayObservations": 1666
+        },
+        {
+          "code": "Dab",
+          "observations": 12040,
+          "delayObservations": 12040
+        },
+        {
+          "code": "DB",
+          "observations": 9690,
+          "delayObservations": 9690
+        },
+        {
+          "code": "DBK",
+          "observations": 238,
+          "delayObservations": 238
+        },
+        {
+          "code": "DBR_G",
+          "observations": 7,
+          "delayObservations": 7
+        },
+        {
+          "code": "DBR-G",
+          "observations": 6,
+          "delayObservations": 6
+        },
+        {
+          "code": "DPN",
+          "observations": 276,
+          "delayObservations": 276
+        },
+        {
+          "code": "drb",
+          "observations": 4,
+          "delayObservations": 4
+        },
+        {
+          "code": "drb-g",
+          "observations": 1,
+          "delayObservations": 1
+        },
+        {
+          "code": "DRB-G",
+          "observations": 911,
+          "delayObservations": 911
+        },
+        {
+          "code": "DRC",
+          "observations": 15,
+          "delayObservations": 15
+        },
+        {
+          "code": "DRC-G",
+          "observations": 20,
+          "delayObservations": 20
+        },
+        {
+          "code": "DRC-L",
+          "observations": 3,
+          "delayObservations": 3
+        },
+        {
+          "code": "DRE",
+          "observations": 4,
+          "delayObservations": 4
+        },
+        {
+          "code": "DRS-G",
+          "observations": 10,
+          "delayObservations": 10
+        },
+        {
+          "code": "DWE",
+          "observations": 1898,
+          "delayObservations": 1898
+        },
+        {
+          "code": "DZ",
+          "observations": 9417,
+          "delayObservations": 9417
+        },
+        {
+          "code": "ebu",
+          "observations": 3,
+          "delayObservations": 3
+        },
+        {
+          "code": "erxEV",
+          "observations": 6,
+          "delayObservations": 6
+        },
+        {
+          "code": "ES",
+          "observations": 1435,
+          "delayObservations": 1435
+        },
+        {
+          "code": "EST",
+          "observations": 4164,
+          "delayObservations": 4164
+        },
+        {
+          "code": "EUR",
+          "observations": 6424,
+          "delayObservations": 6424
+        },
+        {
+          "code": "EV",
+          "observations": 213,
+          "delayObservations": 213
+        },
+        {
+          "code": "EV6X",
+          "observations": 27,
+          "delayObservations": 27
+        },
+        {
+          "code": "EX",
+          "observations": 4802,
+          "delayObservations": 4802
+        },
+        {
+          "code": "exb",
+          "observations": 6,
+          "delayObservations": 6
+        },
+        {
+          "code": "FEG",
+          "observations": 9365,
+          "delayObservations": 9365
+        },
+        {
+          "code": "FEX-G",
+          "observations": 7,
+          "delayObservations": 7
+        },
+        {
+          "code": "GoC",
+          "observations": 10,
+          "delayObservations": 10
+        },
+        {
+          "code": "GV",
+          "observations": 1196,
+          "delayObservations": 1196
+        },
+        {
+          "code": "HAN",
+          "observations": 19104,
+          "delayObservations": 19104
+        },
+        {
+          "code": "HLB B",
+          "observations": 6,
+          "delayObservations": 6
+        },
+        {
+          "code": "HLBBs",
+          "observations": 5,
+          "delayObservations": 5
+        },
+        {
+          "code": "HSB",
+          "observations": 4518,
+          "delayObservations": 4518
+        },
+        {
+          "code": "IR",
+          "observations": 12275,
+          "delayObservations": 12275
+        },
+        {
+          "code": "IR75",
+          "observations": 4,
+          "delayObservations": 4
+        },
+        {
+          "code": "KD",
+          "observations": 5440,
+          "delayObservations": 5440
+        },
+        {
+          "code": "KTB",
+          "observations": 162,
+          "delayObservations": 162
+        },
+        {
+          "code": "L-IRE",
+          "observations": 14,
+          "delayObservations": 14
+        },
+        {
+          "code": "L-RB",
+          "observations": 20,
+          "delayObservations": 20
+        },
+        {
+          "code": "L-RE",
+          "observations": 14,
+          "delayObservations": 14
+        },
+        {
+          "code": "L-S",
+          "observations": 81,
+          "delayObservations": 81
+        },
+        {
+          "code": "LE",
+          "observations": 2672,
+          "delayObservations": 2672
+        },
+        {
+          "code": "LEO",
+          "observations": 6,
+          "delayObservations": 6
+        },
+        {
+          "code": "LPFT",
+          "observations": 20,
+          "delayObservations": 20
+        },
+        {
+          "code": "MBB",
+          "observations": 6081,
+          "delayObservations": 6081
+        },
+        {
+          "code": "MDS",
+          "observations": 25510,
+          "delayObservations": 25510
+        },
+        {
+          "code": "MRBBU",
+          "observations": 8,
+          "delayObservations": 8
+        },
+        {
+          "code": "MRSEB",
+          "observations": 8,
+          "delayObservations": 8
+        },
+        {
+          "code": "MSM",
+          "observations": 161,
+          "delayObservations": 161
+        },
+        {
+          "code": "N",
+          "observations": 39859,
+          "delayObservations": 39859
+        },
+        {
+          "code": "neg",
+          "observations": 18041,
+          "delayObservations": 18041
+        },
+        {
+          "code": "Neg",
+          "observations": 10,
+          "delayObservations": 10
+        },
+        {
+          "code": "NEX",
+          "observations": 2,
+          "delayObservations": 2
+        },
+        {
+          "code": "Nus",
+          "observations": 4,
+          "delayObservations": 4
+        },
+        {
+          "code": "NWBEV",
+          "observations": 3,
+          "delayObservations": 3
+        },
+        {
+          "code": "ÖBA",
+          "observations": 172,
+          "delayObservations": 172
+        },
+        {
+          "code": "OE RB",
+          "observations": 1,
+          "delayObservations": 1
+        },
+        {
+          "code": "Os",
+          "observations": 3213,
+          "delayObservations": 3213
+        },
+        {
+          "code": "Other",
+          "observations": 1209369,
+          "delayObservations": 0
+        },
+        {
+          "code": "P",
+          "observations": 2634,
+          "delayObservations": 2634
+        },
+        {
+          "code": "PRE",
+          "observations": 9886,
+          "delayObservations": 9886
+        },
+        {
+          "code": "Pz",
+          "observations": 13,
+          "delayObservations": 13
+        },
+        {
+          "code": "R",
+          "observations": 315855,
+          "delayObservations": 315855
+        },
+        {
+          "code": "RBBsv",
+          "observations": 1,
+          "delayObservations": 1
+        },
+        {
+          "code": "RBP",
+          "observations": 32,
+          "delayObservations": 32
+        },
+        {
+          "code": "REOE",
+          "observations": 14,
+          "delayObservations": 14
+        },
+        {
+          "code": "REX",
+          "observations": 44563,
+          "delayObservations": 44563
+        },
+        {
+          "code": "RSM",
+          "observations": 399586,
+          "delayObservations": 399586
+        },
+        {
+          "code": "RSN",
+          "observations": 2,
+          "delayObservations": 2
+        },
+        {
+          "code": "RSU",
+          "observations": 48581,
+          "delayObservations": 48581
+        },
+        {
+          "code": "RTB",
+          "observations": 63952,
+          "delayObservations": 63952
+        },
+        {
+          "code": "SAB",
+          "observations": 5426,
+          "delayObservations": 5426
+        },
+        {
+          "code": "SBB",
+          "observations": 1057340,
+          "delayObservations": 1057340
+        },
+        {
+          "code": "SBB S",
+          "observations": 16,
+          "delayObservations": 16
+        },
+        {
+          "code": "Schad R",
+          "observations": 13,
+          "delayObservations": 13
+        },
+        {
+          "code": "SDG",
+          "observations": 4086,
+          "delayObservations": 4086
+        },
+        {
+          "code": "SDZ",
+          "observations": 5,
+          "delayObservations": 5
+        },
+        {
+          "code": "SMD",
+          "observations": 74374,
+          "delayObservations": 74374
+        },
+        {
+          "code": "SOE",
+          "observations": 3412,
+          "delayObservations": 3412
+        },
+        {
+          "code": "SPNV",
+          "observations": 84,
+          "delayObservations": 84
+        },
+        {
+          "code": "STN",
+          "observations": 89140,
+          "delayObservations": 89140
+        },
+        {
+          "code": "SV",
+          "observations": 4,
+          "delayObservations": 4
+        },
+        {
+          "code": "SVG",
+          "observations": 1880,
+          "delayObservations": 1880
+        },
+        {
+          "code": "tcs",
+          "observations": 34,
+          "delayObservations": 34
+        },
+        {
+          "code": "TCS",
+          "observations": 26419,
+          "delayObservations": 26419
+        },
+        {
+          "code": "TER",
+          "observations": 2965,
+          "delayObservations": 2965
+        },
+        {
+          "code": "TRI",
+          "observations": 37611,
+          "delayObservations": 37611
+        },
+        {
+          "code": "UEF",
+          "observations": 52,
+          "delayObservations": 52
+        },
+        {
+          "code": "UEX",
+          "observations": 851,
+          "delayObservations": 851
+        },
+        {
+          "code": "VBGBs",
+          "observations": 3,
+          "delayObservations": 3
+        },
+        {
+          "code": "VEN",
+          "observations": 252,
+          "delayObservations": 252
+        },
+        {
+          "code": "VIABs",
+          "observations": 3,
+          "delayObservations": 3
+        },
+        {
+          "code": "VIABS",
+          "observations": 10,
+          "delayObservations": 10
+        },
+        {
+          "code": "VSE",
+          "observations": 14,
+          "delayObservations": 14
+        },
+        {
+          "code": "WB",
+          "observations": 20262,
+          "delayObservations": 20262
+        }
+      ]
+    }
+  ]
+}
