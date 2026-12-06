@@ -60,7 +60,7 @@ export function DelayClock({ data, selectedHour, onHour, scopeLabel, playing, ap
         <div>
           <h2 id={titleId}>{t('clockTitle')}</h2>
         </div>
-        <span className="chart-scope">{scopeLabel}</span>
+        <span className="sr-only">{scopeLabel}</span>
       </header>
         <div className="delay-clock-layout">
           <svg ref={svgRef} className="delay-clock-chart" viewBox="0 0 300 300"
@@ -138,11 +138,10 @@ export function DelayClock({ data, selectedHour, onHour, scopeLabel, playing, ap
               <span>{t('clockObservationCount', { count: selected?.delayObservations ?? 0,
                 value: count.format(selected?.delayObservations ?? 0) })}</span>
             </div>
-            <p className="clock-interaction-hint">{t('clockInteract')}</p>
             <details className="clock-metadata"><summary>{t('profileDetails')}</summary>
+              <p>{t('clockInteract')}</p><p>{t('clockKeyboard')}</p>
               <p>{periodLabel} · {data.timezone}</p>
-              <p>{t('typicalDayNote')} {approximate && t('approximateHourly')}</p>
-              <a href={data.source} target="_blank" rel="noreferrer">{t('clockSourceName')}</a>
+              {approximate && <p>{t('approximateHourly')}</p>}
             </details>
           </div>
         </div>

@@ -11,7 +11,7 @@ import { binSideForZoom, buildZoomGrids, BIN_RESOLUTIONS } from '../data/zoomBin
 import type { DelayHexagon } from '../data/delayHexagons'
 import type { RailStation } from '../data/railMapData'
 import type { prepareRailMap } from '../data/railMapData'
-import { hourLabel, hourRange, numberFormatter } from '../data/formatting'
+import { hourRange, numberFormatter } from '../data/formatting'
 import { refreshCell } from '../data/linkedHourly'
 import type { MapScope } from '../data/linkedHourly'
 
@@ -132,6 +132,12 @@ export function RailMap({ data, hourlyStations, hour, approximate, onScopeChange
     map.on('zoom', () => setSide(binSideForZoom(map.getZoom())))
     map.addControl(new NavigationControl({ showCompass: false }), 'top-right')
     map.addControl(new AttributionControl({ compact: true }), 'bottom-right')
+    // MapLibre opens compact attribution initially. Keep its native toggle, but
+    // start closed even before asynchronous basemap/source credits arrive.
+    const attribution = map.getContainer().querySelector<HTMLDetailsElement>('.maplibregl-ctrl-attrib')!
+    attribution.classList.add('maplibregl-compact')
+    attribution.classList.remove('maplibregl-compact-show')
+    attribution.open = false
     const popup = new Popup({ closeButton: false, closeOnClick: false })
     popupRef.current = popup
     map.on('movestart', () => popup.remove())
@@ -218,13 +224,14 @@ export function RailMap({ data, hourlyStations, hour, approximate, onScopeChange
 
   const closePanel = () => { onStationChange(null); setSelection(null); mapRef.current?.getCanvas().focus() }
   return <>
-    <header className="rail-map-heading"><h2>{t('delayMapTitle')}</h2><span>{period} · {hourLabel(hour)} · {t('coverage', { count: data.stations.length })}</span></header>
+    <header className="rail-map-heading"><h2>{t('delayMapTitle')}</h2><span>{hourRange(hour)}</span></header>
     {data && <div className="rail-drill-scope" role="status">
       <strong>{t('zoomScope', { side: side / 1000 })}</strong>
       <details className="rail-map-help"><summary>{t('mapGuidance')}</summary><div>
         <p>{t('zoomHint', { regional: BIN_RESOLUTIONS[1].minZoom, local: BIN_RESOLUTIONS[2].minZoom })}</p>
         <p>{t('selectionHint')}</p>
         <p>{t('coverageNote')} {approximate && t('hourlyApproximateNote')}</p>
+        <p>{t('charts:typicalDayNote')}</p>
         <p>{t('dataPeriod')}: {data.coverageLabel}</p>
         <a href={data.source} target="_blank" rel="noreferrer">{t('dataSource')}</a>
       </div></details>
@@ -238,7 +245,6 @@ export function RailMap({ data, hourlyStations, hour, approximate, onScopeChange
         onKeyDown={(event) => { if (event.key === 'Escape') closePanel() }}>
         <div className="station-panel-header"><span>{station ? stationText('selectedStation') : t('selectedCell')}</span><button type="button" onClick={closePanel}>{stationText('closePanel')}</button></div>
         <h2 id="station-panel-name">{station?.stationName ?? t('binTitle', { id: cell!.cellId.split('/').at(-1), side: selectedSide / 1000 })}</h2>
-        <p className="rail-detail-period">{period}</p>
         {cell && selectedSide !== side && <p className="rail-sparse-note">{t('preservedSelection', { side: selectedSide / 1000 })}</p>}
         <h3 className="rail-hour-scope">{t('hourlyDetails', { range: hourRange(hour) })}</h3>
         <dl className="rail-detail-metrics">

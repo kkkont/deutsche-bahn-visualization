@@ -30,7 +30,7 @@ export function ServiceReliability({ data, scopeLabel, periodLabel, hour, select
       <label className="reliability-compare" title={t(hasFilter ? 'reliabilityComparisonNote' : 'reliabilityAlreadyAll')}><input type="checkbox" checked={compareAllGroups} disabled={!hasFilter}
         onChange={(event) => onCompare(event.target.checked)} />{t('reliabilityCompareAll')}</label>
     </header>
-    <p className="reliability-scope" title={context}>{context}</p>
+    <p className="sr-only">{context}</p>
     <div className="reliability-legend"><span><i className="reliability-local-key" />{t('reliabilityScope')}</span><span><i className="reliability-reference-key" />{t('reliabilityReference')}</span><span>{t('reliabilityPlaybackNote', { range })}</span></div>
     {data.groups.length ? <>
     <div className="reliability-rows" aria-describedby={axisId}>

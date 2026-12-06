@@ -33,6 +33,7 @@ a { color: inherit; }
 h1 { font-size: 26px; line-height: 1.1; font-weight: 600; margin: 0; }
 .dashboard-toolbar { flex: none; padding: 12px 16px; margin-bottom: 16px; background: var(--paper); border: 1px solid var(--line); border-radius: 8px; }
 .dashboard-context { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 18px; margin-bottom: 10px; }
+.dashboard-period-summary { font-size: 11px; color: var(--muted); }
 .dashboard-context > strong { font-size: 13px; }
 .dashboard-context > p { font-size: 10px; color: var(--muted); margin: 0; line-height: 1.4; }
 .dashboard-filter-row, .linked-playback { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 16px; }
@@ -108,10 +109,9 @@ h1 { font-size: 26px; line-height: 1.1; font-weight: 600; margin: 0; }
 .service-reliability { grid-column: 2; grid-row: 2; position: relative; display: flex; flex-direction: column; }
 .reliability-heading { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 4px 8px; }
 .reliability-heading h2 { font-size: 14px; }
-.reliability-heading, .reliability-scope, .reliability-legend, .reliability-axis-label, .reliability-footer { flex: none; }
+.reliability-heading, .reliability-legend, .reliability-axis-label, .reliability-footer { flex: none; }
 .reliability-compare { display: inline-flex; align-items: center; gap: 5px; font-size: 10px; cursor: pointer; }
 .reliability-compare input { accent-color: #33658a; }
-.reliability-scope { font-size: 10px; color: var(--muted); margin: 2px 0 3px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .reliability-legend { display: flex; flex-wrap: wrap; gap: 3px 12px; font-size: 10px; margin-bottom: 2px; }
 .reliability-legend > span { display: inline-flex; align-items: center; gap: 6px; }
 .reliability-local-key, .reliability-local-dot { width: 8px; height: 8px; border-radius: 50%; background: #FEC44F; border: 1px solid #333; }
@@ -160,7 +160,6 @@ summary { cursor: pointer; }
 .station-panel-header > span { font: 9px var(--mono); color: var(--muted); }
 .station-panel-header > button { border: 0; padding: 3px; background: transparent; font-size: 11px; }
 .station-panel h2 { margin-top: 12px; font-size: 18px; overflow-wrap: anywhere; }
-.rail-detail-period { margin: 8px 0 14px; font: 10px var(--mono); color: var(--muted); }
 .rail-sparse-note, .rail-period-note { font-size: 11px; color: var(--muted); line-height: 1.5; }
 .rail-hour-scope { font-size: 12px; font-weight: 600; margin-bottom: 8px; }
 .rail-detail-metrics { margin: 0 0 12px; }
@@ -181,8 +180,7 @@ summary { cursor: pointer; }
 .maplibregl-ctrl-group { border-radius: 4px !important; box-shadow: 0 1px 5px #27352e22 !important; }
 .maplibregl-ctrl-group button { width: 29px !important; height: 29px !important; }
 .linked-pulse { position: relative; display: flex; flex-direction: column; }
-.pulse-heading, .delay-clock-heading { flex: none; display: flex; flex-direction: column; gap: 3px; }
-.chart-scope { font-size: 10px; color: var(--muted); overflow-wrap: anywhere; }
+.pulse-heading, .delay-clock-heading { flex: none; display: flex; gap: 3px 12px; align-items: baseline; justify-content: space-between; }
 .pulse-hint { flex: none; margin: 6px 0; font-size: 10px; line-height: 1.45; color: var(--muted); }
 .linked-pulse > svg { flex: 1; min-height: 0; width: 100%; display: block; touch-action: pan-y; cursor: crosshair; }
 .linked-pulse svg text { fill: var(--muted); font: 10px var(--mono); }
@@ -213,7 +211,6 @@ summary { cursor: pointer; }
 .delay-clock-selected-hour { font: 11px var(--mono); color: var(--muted); }
 .delay-clock-readout { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; font-size: 11px; color: var(--muted); }
 .delay-clock-readout strong { font-size: 26px; font-weight: 600; color: var(--average-color); }
-.clock-interaction-hint { font-size: 10px; color: var(--muted); margin: 10px 0 8px; line-height: 1.45; }
 .clock-metadata { font-size: 10px; color: var(--muted); }
 .clock-metadata[open] { position: absolute; right: 12px; top: 42px; width: min(300px, calc(100% - 24px)); padding: 12px; background: var(--paper); border: 1px solid var(--line); border-radius: 4px; box-shadow: 0 2px 12px #0002; z-index: 7; line-height: 1.5; }
 .clock-metadata p { margin: 8px 0; }
@@ -226,7 +223,6 @@ summary { cursor: pointer; }
   .service-reliability { grid-column: 1 / 3; grid-row: 3; min-height: 304px; }
   .delay-clock-readout { margin: 0; }
   .delay-clock-readout strong { font-size: 20px; }
-  .clock-interaction-hint { display: none; }
 }
 @media (max-width: 620px) {
   .app-shell { padding-inline: 12px; }
@@ -239,5 +235,12 @@ summary { cursor: pointer; }
   .service-reliability { flex: none; min-height: 344px; }
   .delay-clock-layout { grid-template-columns: minmax(120px, 45%) minmax(0, 1fr); grid-template-rows: 1fr; }
   .delay-clock-details { display: block; }
-  .clock-interaction-hint { display: block; }
 }
+
+.dashboard-service-advanced { margin-top: 10px; font-size: 12px; }
+.dashboard-service-advanced > summary { padding: 5px 0; }
+.dashboard-service-advanced-content { margin-top: 8px; }
+.chart-help { position: relative; flex: none; color: var(--muted); font-size: 10px; }
+.chart-help > div { position: absolute; top: 20px; right: 0; width: min(300px, 70vw); padding: 12px; background: var(--paper); border: 1px solid var(--line); border-radius: 4px; box-shadow: 0 2px 12px #0002; z-index: 8; line-height: 1.5; }
+.chart-help p { margin: 0 0 8px; }
+.chart-help p:last-child { margin-bottom: 0; }

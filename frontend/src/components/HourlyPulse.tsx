@@ -34,7 +34,11 @@ export function HourlyPulse({ hours, hour, playing, onHour, scopeLabel, approxim
     onHour(Math.min(23, Math.max(0, Math.floor(x.invert((event.clientX - bounds.left) / bounds.width * width)))))
   }
   return <section ref={container} className="linked-pulse" aria-labelledby={titleId}>
-    <header className="pulse-heading"><h2 id={titleId}>{t('pulseTitle')}</h2><span className="chart-scope">{scopeLabel}</span></header><p className="pulse-hint">{t('pulseHint')}</p>
+    <header className="pulse-heading"><h2 id={titleId}>{t('pulseTitle')}</h2>
+      <details className="chart-help"><summary>{t('chartHelp')}</summary><div>
+        <p>{t('pulseHint')}</p><p>{t('pulseKeyboard')}</p>
+      </div></details>
+    </header><p className="sr-only">{scopeLabel}</p><p className="pulse-hint">{t('pulseHintShort')}</p>
     {inspected && <div className="pulse-tooltip" id={tooltipId} role="tooltip" style={{
       left: `${16 + Math.max(80, Math.min(width - 80, x(inspected.hour + 0.5)))}px`,
     }}>

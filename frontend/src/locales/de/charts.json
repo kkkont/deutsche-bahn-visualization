@@ -10,7 +10,6 @@
   "clockNoData": "Keine Daten",
   "clockObservationCount_one": "{{value}} gemessener Zughalt",
   "clockObservationCount_other": "{{value}} gemessene Zughalte",
-  "clockSourceName": "Deutsche Bahn · piebro-Datensatz",
   "playDay": "Tag abspielen",
   "pauseDay": "Pause",
   "playSpeed": "Tempo",
@@ -27,7 +26,7 @@
   "mappedCount_other": "{{count}} kartierte Bahnhöfe",
   "dashboardFilters": "Dashboard-Filter und Wiedergabe",
   "clockInteract": "Eine Stunde auswählen, um die Karte und beide Diagrammansichten zu aktualisieren.",
-  "profileDetails": "Zeitraum & Quelle",
+  "profileDetails": "Diagrammhilfe",
   "filterStation": "Bahnhof",
   "filterAllStations": "Alle Bahnhöfe",
   "filterSearchStations": "Bahnhöfe suchen",
@@ -98,5 +97,11 @@
   "reliabilityGap": "Unterschied zur Netzreferenz: {{value}} Prozentpunkte",
   "reliabilityColorMeaning": "Kreisfarben zeigen den Anteil gemessener Halte mit mehr als fünf Minuten Verspätung auf einer festen YlOrBr-Skala von 0–100%. Die Karte verwendet dieselbe Palette für mittlere Verspätung in Minuten mit einer eigenen Skala von 0–20+. Graue Rauten zeigen die Netzreferenz; Verbindungen zeigen Unterschiede, keine zeitlichen Änderungen.",
   "reliabilityHourScope": "{{range}} · Europe/Berlin",
-  "reliabilityUnavailable": "Diesem Datensatz fehlen stündliche Zuverlässigkeitszahlen. Daten mit dbviz setup neu erzeugen und die Seite aktualisieren."
+  "reliabilityUnavailable": "Diesem Datensatz fehlen stündliche Zuverlässigkeitszahlen. Daten mit dbviz setup neu erzeugen und die Seite aktualisieren.",
+  "typicalDayShort": "Typischer Tagesverlauf · Europe/Berlin",
+  "chartHelp": "Diagrammhilfe",
+  "pulseHintShort": "Stunde per Klick oder Ziehen wählen.",
+  "pulseKeyboard": "Tastatur: Links/Rechts ändert die Stunde; Pos1/Ende wählt die erste/letzte Stunde. Eine Stundenauswahl pausiert die Wiedergabe.",
+  "clockKeyboard": "Pfeiltasten ändern die Stunde, Pos1/Ende wählt die erste/letzte Stunde. Eine Stundenauswahl pausiert die Wiedergabe.",
+  "filterAdvanced": "Erweitert · einzelne Verkehrskürzel"
 }

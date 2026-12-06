@@ -174,7 +174,9 @@ function App() {
 
       {failed ? <p role="alert">{t('dataError')}</p> : !model || !clockData ? <p role="status">{t('loading')}</p> : <>
         <section className="dashboard-toolbar" aria-label={chartText('dashboardFilters')}>
-          <div className="dashboard-context"><strong>{scopeLabel}</strong><p>{chartText('typicalDayNote')}</p></div>
+          <div className="dashboard-context"><strong>{scopeLabel}</strong>
+            <span className="dashboard-period-summary">{formatMonths(activeMonths, i18n.resolvedLanguage ?? 'en')}</span>
+            <p>{chartText('typicalDayShort')}</p></div>
           <div className="dashboard-filter-row">
             <DashboardFilters stations={model.stations} stationId={stationId} onStation={(id) => { setStationId(id); if (id === null) setSelectionReset((value) => value + 1) }}
               services={serviceOptions} selectedServices={serviceCategory ? activeServices : services}
