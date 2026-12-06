@@ -1,3 +1,5 @@
+import { applyAppearance, initialAppearance } from './data/appearance'
+import type { Appearance } from './data/appearance'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import { RailMap } from './components/RailMap'
@@ -11,7 +13,9 @@ import { prepareRailMap } from './data/railMapData'
 import type { StationLocations } from './data/railMapData'
 import type { Dataset } from './data/types'
 import { buildStationHours, hourlyIsApproximate, summarizeHourly } from './data/linkedHourly'
-import type { MapScope } from './data/linkedHourly'
+import { buildZoomGrids } from './data/zoomBins'
+import { resolveMapSelection } from './data/mapSelection'
+import type { MapSelection } from './data/mapSelection'
 import { availableServices, combineMonths, filterDashboard, formatMonths } from './data/dashboardFilters'
 import { servicesInCategory } from './data/serviceGroups'
 import type { ServiceCategory } from './data/serviceGroups'
@@ -19,15 +23,18 @@ import type { ServiceCategory } from './data/serviceGroups'
 function App() {
   const { t, i18n } = useTranslation('common')
   const { t: chartText } = useTranslation('charts')
+  const { t: mapText } = useTranslation('map')
   const [loaded, setLoaded] = useState<{ dataset: Dataset; locations: StationLocations } | null>(null)
   const [failed, setFailed] = useState(false)
   const [hour, setHour] = useState(12)
+  const [appearance, setAppearance] = useState<Appearance>(initialAppearance)
+  useEffect(() => applyAppearance(appearance), [appearance])
   const [playing, setPlaying] = useState(false)
   const [chartView, setChartView] = useState<'line' | 'clock'>('line')
   const [compareAllGroups, setCompareAllGroups] = useState(false)
   const [speed, setSpeed] = useState(1)
-  const [scope, setScope] = useState<MapScope>({ stationIds: [], name: null })
-  const [stationId, setStationId] = useState<string | null>(null)
+  const [selection, setSelection] = useState<MapSelection>(null)
+  const [filtersReset, setFiltersReset] = useState(0)
   const [services, setServices] = useState<string[]>([])
   const [serviceCategory, setServiceCategory] = useState<ServiceCategory | null>(null)
   const [selectedMonths, setSelectedMonths] = useState<string[]>([])
@@ -100,6 +107,26 @@ function App() {
       }
     }
   }
+  const resetFilters = () => {
+    if (!loaded) return
+    // Cancel pending period requests before restoring the already-loaded annual data.
+    monthRequest.current?.abort()
+    monthRequest.current = null
+    const allMonths = loaded.dataset.months ?? []
+    setMonthData(null)
+    setSelectedMonths(allMonths)
+    setActiveMonths(allMonths)
+    setSelectedWeekday(null)
+    setActiveWeekday(null)
+    setLoadingMonths(false)
+    setMonthError(null)
+    setServices([])
+    setServiceCategory(null)
+    setCompareAllGroups(false)
+    setSelection(null)
+    setFiltersReset((value) => value + 1)
+    setPlaying(false)
+  }
   const periodData = useMemo(() => loaded ? (monthData ? combineMonths(monthData, activeMonths) : loaded.dataset) : null,
     [loaded, monthData, activeMonths])
   const serviceOptions = useMemo(() => loaded && periodData ? availableServices(periodData, loaded.locations) : [], [loaded, periodData])
@@ -111,26 +138,35 @@ function App() {
   const weekdayLabel = activeWeekday === null ? '' : new Intl.DateTimeFormat(i18n.resolvedLanguage ?? 'en',
     { weekday: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(2024, 0, activeWeekday)))
   const model = useMemo(() => filtered ? { ...prepareRailMap(filtered.dataset, filtered.locations),
-    source: filtered.dataset.source, period: filtered.dataset.period,
-    periodLabel: [formatMonths(filtered.dataset.months ?? [], i18n.resolvedLanguage ?? 'en'), weekdayLabel].filter(Boolean).join(' · ') } : null, [filtered, i18n.resolvedLanguage, weekdayLabel])
+    source: filtered.dataset.source,
+    coverageLabel: formatMonths(loaded?.dataset.months ?? [], i18n.resolvedLanguage ?? 'en', true),
+    periodLabel: [formatMonths(filtered.dataset.months ?? [], i18n.resolvedLanguage ?? 'en'), weekdayLabel].filter(Boolean).join(' · ') } : null, [filtered, loaded, i18n.resolvedLanguage, weekdayLabel])
+  const grids = useMemo(() => model ? buildZoomGrids(model.stations, model.cells) : [], [model])
+  const selected = useMemo(() => resolveMapSelection(selection, model?.stations ?? [], grids), [selection, model, grids])
+  // Clear invalid identities before rendering children, so filters cannot resurrect
+  // an old selection or briefly give the map and charts different populations.
+  if (selection !== null && selected.selection === null) setSelection(null)
+  const stationId = selected.station?.stationId ?? null
+  const scopeName = selected.station?.stationName ?? (selected.cell ? mapText('binTitle', {
+    id: selected.cell.cellId.split('/').at(-1), side: selection?.kind === 'cell' ? selection.side / 1000 : 0,
+  }) : null)
   const stationHours = useMemo(() => model && filtered ? buildStationHours(model.stations, filtered.dataset.hourly) : [], [model, filtered])
-  const hours = useMemo(() => summarizeHourly(stationHours, scope.stationIds), [stationHours, scope.stationIds])
+  const hours = useMemo(() => summarizeHourly(stationHours, selected.stationIds), [stationHours, selected.stationIds])
   const clockData = useMemo(() => filtered ? { period: filtered.dataset.period, months: filtered.dataset.months,
     source: filtered.dataset.source, timezone: 'Europe/Berlin', hours } : null, [filtered, hours])
   const approximate = filtered ? hourlyIsApproximate(filtered.dataset) : false
   const reliabilityHours = useMemo(() => periodData ? indexReliabilityHours(periodData.hourly) : null, [periodData])
   const reliability = useMemo(() => loaded && reliabilityHours ? summarizeServiceReliability(reliabilityHours[hour],
     loaded.locations.features.map((feature) => feature.properties.id),
-    stationId ? [stationId] : scope.name ? scope.stationIds : null,
+    selected.selection ? selected.stationIds : null,
     hasServiceFilter ? activeServices : null, compareAllGroups) : null,
-  [loaded, reliabilityHours, hour, stationId, scope, hasServiceFilter, activeServices, compareAllGroups])
-  const changeScope = useCallback((next: MapScope) => setScope(next), [])
+  [loaded, reliabilityHours, hour, selected, hasServiceFilter, activeServices, compareAllGroups])
   const chooseHour = useCallback((next: number) => { setPlaying(false); setHour(next) }, [])
   const togglePlaying = useCallback(() => setPlaying((value) => !value), [])
   const playback = { playing, speed, onPlaying: togglePlaying, onSpeed: setSpeed }
-  const scopeLabel = [scope.name ? `${scope.name} · ${chartText('mappedCount', { count: scope.stationIds.length })}` : chartText('mappedNetwork', { count: model?.stations.length ?? 0 }), weekdayLabel].filter(Boolean).join(' · ')
-  const reliabilityScopeLabel = scope.name
-    ? `${scope.name} · ${chartText('mappedCount', { count: scope.stationIds.length })}`
+  const scopeLabel = [scopeName ? `${scopeName} · ${chartText('mappedCount', { count: selected.stationIds.length })}` : chartText('mappedNetwork', { count: model?.stations.length ?? 0 }), weekdayLabel].filter(Boolean).join(' · ')
+  const reliabilityScopeLabel = scopeName
+    ? `${scopeName} · ${chartText('mappedCount', { count: selected.stationIds.length })}`
     : chartText('reliabilityNetworkScope')
   useEffect(() => {
     if (!playing) return
@@ -145,6 +181,17 @@ function App() {
     document.title = t('common:pageTitle')
   }, [i18n.resolvedLanguage, t])
 
+  const chartViewControls = (
+    <div className="chart-view-switch" role="group" aria-label={chartText('chartView')}>
+      <button type="button" aria-label={chartText('lineView')} aria-pressed={chartView === 'line'} onClick={() => setChartView('line')}>
+        {chartText('lineViewShort')}
+      </button>
+      <button type="button" aria-label={chartText('clockView')} aria-pressed={chartView === 'clock'} onClick={() => setChartView('clock')}>
+        {chartText('clockViewShort')}
+      </button>
+    </div>
+  )
+
   const changeLanguage = () => {
     const next = i18n.resolvedLanguage?.startsWith('de') ? 'en' : 'de'
     localStorage.setItem('language', next)
@@ -158,6 +205,11 @@ function App() {
           <span className="brand-mark">DB</span><span className="brand-name">{t('common:brand')}</span>
         </a>
         <div className="topbar-right">
+          <button type="button" className="appearance-toggle" onClick={() => setAppearance((value) => value === 'dark' ? 'light' : 'dark')}
+            aria-label={t(appearance === 'dark' ? 'switchToLight' : 'switchToDark')}
+            title={t(appearance === 'dark' ? 'switchToLight' : 'switchToDark')}>
+            {t(appearance === 'dark' ? 'lightMode' : 'darkMode')}
+          </button>
           <button className="language-toggle" onClick={changeLanguage} aria-label={t('common:switchLanguage')}>
             {i18n.resolvedLanguage?.startsWith('de') ? 'EN' : 'DE'}
           </button>
@@ -172,36 +224,32 @@ function App() {
 
       {failed ? <p role="alert">{t('dataError')}</p> : !model || !clockData ? <p role="status">{t('loading')}</p> : <>
         <section className="dashboard-toolbar" aria-label={chartText('dashboardFilters')}>
-          <div className="dashboard-context"><strong>{scopeLabel}</strong><p>{chartText('typicalDayNote')}</p></div>
+          <div className="dashboard-context"><strong>{scopeLabel}</strong>
+            <span className="dashboard-period-summary">{formatMonths(activeMonths, i18n.resolvedLanguage ?? 'en')}</span>
+            <p>{chartText('typicalDayShort')}</p></div>
           <div className="dashboard-filter-row">
-            <DashboardFilters stations={model.stations} stationId={stationId} onStation={setStationId}
+            <DashboardFilters key={filtersReset} stations={model.stations} stationId={stationId} onStation={(id) => setSelection(id ? { kind: 'station', id } : null)}
               services={serviceOptions} selectedServices={serviceCategory ? activeServices : services}
               selectedCategory={serviceCategory} onCategory={(category) => { setServiceCategory(category); setServices([]) }}
               onServices={(values) => { setServiceCategory(null); setServices(values) }}
               months={loaded?.dataset.months ?? []} selectedMonths={selectedMonths} onMonths={(months) => void changePeriod(months, selectedWeekday)}
               weekday={selectedWeekday} onWeekday={(weekday) => void changePeriod(selectedMonths, weekday)}
-              loadingMonths={loadingMonths} />
-            <PlaybackControls {...playback} />
+              loadingMonths={loadingMonths} onReset={resetFilters} />
+            <div className="dashboard-actions">
+              <PlaybackControls {...playback} />
+            </div>
           </div>
           {monthError && <p role="alert">{chartText(monthError === 'weekday' ? 'weekdayLoadError' : 'monthLoadError')}</p>}
         </section>
         <section className="station-map-dashboard" aria-label={chartText('linkedPlayback')}>
           <section className="linked-map-view" aria-label={t('common:title')}>
             <RailMap data={model} hourlyStations={stationHours[hour]} hour={hour} approximate={approximate}
-              onScopeChange={changeScope} stationId={stationId} onStationChange={setStationId} />
+              selection={selected.selection} selected={selected} grids={grids} onSelect={setSelection} />
           </section>
           <section className="linked-chart-panel" aria-label={chartText('hourlyViews')}>
-            <div className="chart-view-switch" role="group" aria-label={chartText('chartView')}>
-              <button type="button" aria-pressed={chartView === 'line'} onClick={() => setChartView('line')}>
-                {chartText('lineView')}
-              </button>
-              <button type="button" aria-pressed={chartView === 'clock'} onClick={() => setChartView('clock')}>
-                {chartText('clockView')}
-              </button>
-            </div>
             {chartView === 'line'
-              ? <HourlyPulse approximate={approximate} hours={hours} hour={hour} playing={playing} onHour={chooseHour} scopeLabel={scopeLabel} />
-              : <DelayClock data={clockData} selectedHour={hour} onHour={chooseHour} scopeLabel={scopeLabel} playing={playing} approximate={approximate} />}
+              ? <HourlyPulse controls={chartViewControls} approximate={approximate} hours={hours} hour={hour} playing={playing} onHour={chooseHour} scopeLabel={scopeLabel} />
+              : <DelayClock controls={chartViewControls} data={clockData} selectedHour={hour} onHour={chooseHour} scopeLabel={scopeLabel} playing={playing} approximate={approximate} />}
           </section>
           {reliability && <ServiceReliability data={reliability} scopeLabel={reliabilityScopeLabel}
             periodLabel={model.periodLabel} hour={hour} selectedCategory={serviceCategory} hasFilter={hasServiceFilter}

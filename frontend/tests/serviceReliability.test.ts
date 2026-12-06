@@ -19,6 +19,10 @@ test('scope and network pool exact delayed-stop counts across aliases and months
   assert.equal(groups[0].reference.measured, 100)
   assert.deepEqual(groups[0].local.codes, ['ICE', 'ice'])
   const network = summarizeServiceReliability(rows, ['a', 'b'], null, null)
+  assert.equal(network.isNetworkScope, true)
+  assert.equal(summarizeServiceReliability(rows, ['a', 'b'], ['a'], null).isNetworkScope, false)
+  assert.equal(summarizeServiceReliability(rows, ['a', 'b'], [], null).isNetworkScope, false,
+    'an explicitly empty area remains a comparison, never a network fallback')
   assert.deepEqual(network.groups[0].local, network.groups[0].reference)
 })
 

@@ -4,7 +4,6 @@ import type { DelayHexagon } from './delayHexagons.ts'
 
 export interface ClockHour { hour: number; averageDelayMinutes: number | null; delayObservations: number }
 export interface ClockData { period: string; months?: string[]; source: string; timezone: string; hours: ClockHour[] }
-export interface MapScope { stationIds: string[]; name: string | null }
 
 /** Indexed once for playback; absent measurements stay null, never become zero. */
 export function buildStationHours(stations: RailStation[], hourly: HourPoint[]): RailStation[][] {

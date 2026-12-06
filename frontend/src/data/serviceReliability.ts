@@ -59,7 +59,7 @@ export function summarizeServiceReliability(rows: readonly HourPoint[], mappedId
     total.codes.sort()
   }
   return { groups: unavailable ? [] : selected !== null && !compareAllGroups ? groups.filter((group) => selectedGroups.has(group.id)) : groups,
-    outside, unavailable, activeGroups: [...selectedGroups].filter((id): id is ServiceGroup => byGroup.has(id)),
+    isNetworkScope: scopeIds === null, outside, unavailable, activeGroups: [...selectedGroups].filter((id): id is ServiceGroup => byGroup.has(id)),
     outsideFilter: selected !== null && !groups.some((group) => selectedGroups.has(group.id)) }
 }
 

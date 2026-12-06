@@ -4,6 +4,15 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <meta name="theme-color" content="#f1f4f1" />
+    <script>
+      (() => {
+        let saved;
+        try { saved = localStorage.getItem('appearance'); } catch { /* Use system appearance. */ }
+        const appearance = saved === 'light' || saved === 'dark' ? saved : matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.dataset.appearance = appearance;
+        document.querySelector('meta[name="theme-color"]').content = appearance === 'dark' ? '#10171c' : '#f1f4f1';
+      })();
+    </script>
     <meta name="description" content="Explore Deutsche Bahn delay and cancellation patterns across Germany." />
     <title>Railway Observatory | Deutsche Bahn</title>
   </head>

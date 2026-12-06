@@ -18,12 +18,13 @@ export interface DashboardFiltersProps {
   onMonths: (months: string[]) => void
   weekday: number | null
   onWeekday: (weekday: number | null) => void
+  onReset: () => void
   loadingMonths: boolean
 }
 
 export function DashboardFilters({
   stations, stationId, onStation, services, selectedServices, onServices, selectedCategory, onCategory,
-  months, selectedMonths, onMonths, weekday, onWeekday, loadingMonths,
+  months, selectedMonths, onMonths, weekday, onWeekday, loadingMonths, onReset,
 }: DashboardFiltersProps) {
   const { t, i18n } = useTranslation('charts')
   const id = useId()
@@ -133,12 +134,6 @@ export function DashboardFilters({
               ? t('filterServiceSelection', { count: selectedServices.length }) : t('filterAllServices')}</span>
           </summary>
           <div className="dashboard-filter-popover dashboard-service-popover">
-            <label className="dashboard-filter-search-label" htmlFor={`${id}-service-search`}>{t('filterSearchServices')}</label>
-            <div className="dashboard-filter-search">
-              <input id={`${id}-service-search`} type="search" autoComplete="off" value={serviceSearch}
-                onChange={(event) => setServiceSearch(event.target.value)} />
-              {serviceSearch && <button type="button" onClick={() => setServiceSearch('')}>{t('filterClearSearch')}</button>}
-            </div>
             <button type="button" className="dashboard-filter-reset" onClick={() => onServices([])}>
               {t('filterClearServices')}
             </button>
@@ -158,21 +153,32 @@ export function DashboardFilters({
                 })}
               </div>
             </fieldset>)}
-            <p className="dashboard-filter-note">{t('filterServicePresetsHint')}</p>
-            <details className="dashboard-service-membership">
-              <summary>{t('filterGroupMembership')}</summary>
-              <dl>{serviceGroups.filter(({ values }) => values.length > 0).map(({ category, values }) =>
-                <div key={category}><dt>{t(`serviceGroups.${category}`)}</dt><dd>{values.join(', ')}</dd></div>)}</dl>
+            <details className="dashboard-service-advanced">
+              <summary>{t('filterAdvanced')}</summary>
+              <div className="dashboard-service-advanced-content">
+                <label className="dashboard-filter-search-label" htmlFor={`${id}-service-search`}>{t('filterSearchServices')}</label>
+                <div className="dashboard-filter-search">
+                  <input id={`${id}-service-search`} type="search" autoComplete="off" value={serviceSearch}
+                    onChange={(event) => setServiceSearch(event.target.value)} />
+                  {serviceSearch && <button type="button" onClick={() => setServiceSearch('')}>{t('filterClearSearch')}</button>}
+                </div>
+                <p className="dashboard-filter-note">{t('filterServicePresetsHint')}</p>
+                <details className="dashboard-service-membership">
+                  <summary>{t('filterGroupMembership')}</summary>
+                  <dl>{serviceGroups.filter(({ values }) => values.length > 0).map(({ category, values }) =>
+                    <div key={category}><dt>{t(`serviceGroups.${category}`)}</dt><dd>{values.join(', ')}</dd></div>)}</dl>
+                </details>
+                <p className="dashboard-filter-note">{t('filterServicesHint')}</p>
+                <div className="dashboard-filter-results">
+                  {matchingServices.map((service) => <label key={service} className="dashboard-service-option">
+                    <input type="checkbox" checked={selectedServices.includes(service)}
+                      onChange={() => toggleService(service)} />
+                    <span>{service}<small className="dashboard-service-category">{t(`serviceGroups.${classifyService(service)}`)}</small></span>
+                  </label>)}
+                </div>
+                {matchingServices.length === 0 && <p className="dashboard-filter-note" role="status">{t('filterNoServices')}</p>}
+              </div>
             </details>
-            <p className="dashboard-filter-note">{t('filterServicesHint')}</p>
-            <div className="dashboard-filter-results">
-              {matchingServices.map((service) => <label key={service} className="dashboard-service-option">
-                <input type="checkbox" checked={selectedServices.includes(service)}
-                  onChange={() => toggleService(service)} />
-                <span>{service}<small className="dashboard-service-category">{t(`serviceGroups.${classifyService(service)}`)}</small></span>
-              </label>)}
-            </div>
-            {matchingServices.length === 0 && <p className="dashboard-filter-note" role="status">{t('filterNoServices')}</p>}
           </div>
         </details>
       </div>
@@ -203,6 +209,7 @@ export function DashboardFilters({
           : t('filterMonthSelection', { count: selectedCount })}
       </p>
       </div>
+      <div className="dashboard-weekday-controls">
       <fieldset className="dashboard-month-filter" aria-busy={loadingMonths} disabled={loadingMonths || months.length === 0}>
         <legend>{t('filterWeekday')}</legend>
         <div className="dashboard-month-buttons">
@@ -217,6 +224,11 @@ export function DashboardFilters({
           })}
         </div>
       </fieldset>
+      <div className="dashboard-reset-control">
+        <span className="dashboard-filter-label">{t('resetLabel')}</span>
+        <button type="button" className="reset-filters" onClick={onReset} title={t('resetFiltersHint')}>{t('resetFilters')}</button>
+      </div>
+      </div>
     </div>
   </div>
 }

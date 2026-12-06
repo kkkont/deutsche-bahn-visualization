@@ -1,15 +1,19 @@
 import { useId, useRef } from 'react'
+import type { ReactNode } from 'react'
+import { ChartHeader } from './ChartHeader'
+import { DelayLegend } from './DelayLegend'
 import { arc, lineRadial, scaleLinear } from 'd3'
 import { useTranslation } from 'react-i18next'
 
 import type { ClockData, ClockHour } from '../data/linkedHourly'
-import { DELAY_COLORS as delayColors, DELAY_MAX_MINUTES } from '../data/delayColors'
+import { delayColor } from '../data/delayColors'
 import { formatMonths } from '../data/dashboardFilters'
 
-const hourLabel = (hour: number) => `${String(hour).padStart(2, '0')}:00`
+import { hourLabel, hourRange, numberFormatter } from '../data/formatting'
 const hourAngle = (hour: number) => hour * Math.PI / 12
 
-export function DelayClock({ data, selectedHour, onHour, scopeLabel, playing, approximate }: {
+export function DelayClock({ data, selectedHour, onHour, scopeLabel, playing, approximate, controls }: {
+  controls?: ReactNode;
   data: ClockData; selectedHour: number; onHour: (hour: number) => void; scopeLabel: string; playing: boolean; approximate: boolean;
 }) {
   const { t, i18n } = useTranslation('charts')
@@ -17,13 +21,9 @@ export function DelayClock({ data, selectedHour, onHour, scopeLabel, playing, ap
   const gradientId = useId()
   const svgRef = useRef<SVGSVGElement>(null)
   const locale = i18n.resolvedLanguage ?? 'en'
-  const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 })
-  const count = new Intl.NumberFormat(locale)
+  const number = numberFormatter(locale)
+  const count = numberFormatter(locale, 0)
   const measured = data?.hours.filter((point) => point.averageDelayMinutes !== null) ?? []
-  const delayColor = scaleLinear<string>()
-    .domain(delayColors.map((_, index) => index * DELAY_MAX_MINUTES / (delayColors.length - 1)))
-    .range(delayColors)
-    .clamp(true)
   const radius = scaleLinear()
     .domain([
       Math.min(0, ...measured.map((point) => point.averageDelayMinutes!)),
@@ -60,12 +60,10 @@ export function DelayClock({ data, selectedHour, onHour, scopeLabel, playing, ap
 
   return (
     <section className="delay-clock-section" aria-labelledby={titleId}>
-      <header className="delay-clock-heading">
-        <div>
-          <h2 id={titleId}>{t('clockTitle')}</h2>
-        </div>
-        <span className="chart-scope">{scopeLabel}</span>
-      </header>
+      <ChartHeader titleId={titleId} title={t('clockTitle')} hint={t('clockHintShort')} controls={controls}
+        help={<><p>{t('clockInteract')}</p><p>{t('clockKeyboard')}</p>
+          <p>{periodLabel} · {data.timezone}</p>{approximate && <p>{t('approximateHourly')}</p>}</>} />
+      <span className="sr-only">{scopeLabel}</span><DelayLegend />
         <div className="delay-clock-layout">
           <svg ref={svgRef} className="delay-clock-chart" viewBox="0 0 300 300"
             role="radiogroup" aria-labelledby={titleId}>
@@ -132,24 +130,17 @@ export function DelayClock({ data, selectedHour, onHour, scopeLabel, playing, ap
                   </g>
                 )
               })}
-              <text textAnchor="middle" y={-8} className="delay-clock-center-hour" aria-hidden="true">{hourLabel(selectedHour)}</text>
-              <text textAnchor="middle" y={16} className="delay-clock-center-value" aria-hidden="true">{selectedDelay}</text>
             </g>
           </svg>
           <div className="delay-clock-details">
-            <div className="delay-clock-selected-hour">{hourLabel(selectedHour)}–{hourLabel((selectedHour + 1) % 24)}</div>
+            <div className="delay-clock-selected-hour">{hourRange(selectedHour)}</div>
             <div className="delay-clock-readout" aria-live={playing ? 'off' : 'polite'} aria-atomic="true">
               <span>{t('clockMeanDelay')}</span>
               <strong>{approximate && selected?.averageDelayMinutes !== null ? '≈ ' : ''}{selectedDelay}</strong>
               <span>{t('clockObservationCount', { count: selected?.delayObservations ?? 0,
                 value: count.format(selected?.delayObservations ?? 0) })}</span>
             </div>
-            <p className="clock-interaction-hint">{t('clockInteract')}</p>
-            <details className="clock-metadata"><summary>{t('profileDetails')}</summary>
-              <p>{periodLabel} · {data.timezone}</p>
-              <p>{t('typicalDayNote')} {approximate && t('approximateHourly')}</p>
-              <a href={data.source} target="_blank" rel="noreferrer">{t('clockSourceName')}</a>
-            </details>
+
           </div>
         </div>
     </section>

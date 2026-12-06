@@ -1,3 +1,5 @@
+import { ChartHeader } from './ChartHeader'
+import { DelayLegend } from './DelayLegend'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AttributionControl, Map as MapLibreMap, NavigationControl, Popup, setWorkerUrl } from 'maplibre-gl'
 import type { ExpressionSpecification, GeoJSONSource } from 'maplibre-gl'
@@ -5,18 +7,18 @@ import { useTranslation } from 'react-i18next'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import mapWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import { lockToGermany } from './germanyBounds'
-import { DELAY_COLORS, DELAY_MAX_MINUTES } from '../data/delayColors'
+import { colorStops, DELAY_MAX_MINUTES } from '../data/delayColors'
 import { HEX_AREA_KM2, HEX_SIDE_METRES } from '../data/delayHexagons'
-import { binSideForZoom, buildZoomGrids, BIN_RESOLUTIONS } from '../data/zoomBins'
+import { binSideForZoom, BIN_RESOLUTIONS } from '../data/zoomBins'
 import type { DelayHexagon } from '../data/delayHexagons'
 import type { RailStation } from '../data/railMapData'
 import type { prepareRailMap } from '../data/railMapData'
+import { hourRange, numberFormatter } from '../data/formatting'
 import { refreshCell } from '../data/linkedHourly'
-import type { MapScope } from '../data/linkedHourly'
+import type { MapSelection, ZoomGrids, resolveMapSelection } from '../data/mapSelection'
 
 setWorkerUrl(mapWorkerUrl)
-type Selection = { kind: 'station'; id: string } | { kind: 'cell'; cell: DelayHexagon; side: number } | null
-type MapData = ReturnType<typeof prepareRailMap> & { source: string; period: string; periodLabel: string }
+type MapData = ReturnType<typeof prepareRailMap> & { source: string; coverageLabel: string; periodLabel: string }
 
 const cellFeatures = (cells: DelayHexagon[]) => ({ type: 'FeatureCollection' as const, features: cells.map((item) => ({
   type: 'Feature' as const, geometry: { type: 'Polygon' as const, coordinates: [item.coordinates] },
@@ -27,9 +29,10 @@ const stationFeatures = (stations: RailStation[]) => ({ type: 'FeatureCollection
   properties: { stationId: item.stationId, stationName: item.stationName },
 })) })
 
-export function RailMap({ data, hourlyStations, hour, approximate, onScopeChange, stationId, onStationChange }: {
-  data: MapData; hourlyStations: RailStation[]; hour: number; approximate: boolean; onScopeChange: (scope: MapScope) => void;
-  stationId: string | null; onStationChange: (id: string | null) => void;
+export function RailMap({ data, hourlyStations, hour, approximate, selection, selected, grids, onSelect }: {
+  data: MapData; hourlyStations: RailStation[]; hour: number; approximate: boolean;
+  selection: MapSelection; selected: ReturnType<typeof resolveMapSelection>; grids: ZoomGrids;
+  onSelect: (selection: MapSelection) => void;
 }) {
   const { t, i18n } = useTranslation('map')
   const { t: stationText } = useTranslation('stations')
@@ -38,51 +41,29 @@ export function RailMap({ data, hourlyStations, hour, approximate, onScopeChange
   const popupRef = useRef<Popup | null>(null)
   const panelRef = useRef<HTMLElement>(null)
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
-  const [selection, setSelection] = useState<Selection>(null)
   const [side, setSide] = useState<number>(HEX_SIDE_METRES)
-  const grids = useMemo(() => buildZoomGrids(data.stations, data.cells), [data])
   const cells = useMemo(() => grids.find((grid) => grid.side === side)!.cells, [grids, side])
+  const cellsById = useMemo(() => new Map(cells.map((cell) => [cell.cellId, cell])), [cells])
   const chooseCell = (id: string) => {
-    const target = cells.find((item) => item.cellId === id)
-    if (target) { onStationChange(null); setSelection({ kind: 'cell', cell: target, side }) }
+    const target = cellsById.get(id)
+    if (target) onSelect({ kind: 'cell', cellId: target.cellId, side })
   }
-  const chooseStation = (id: string) => { onStationChange(id); setSelection({ kind: 'station', id }) }
+  const chooseStation = (id: string) => onSelect({ kind: 'station', id })
   const locale = i18n.resolvedLanguage ?? 'en'
-  const count = new Intl.NumberFormat(locale)
-  const decimal = new Intl.NumberFormat(locale, { maximumFractionDigits: 1, minimumFractionDigits: 1 })
-  const value = (mean: number | null | undefined) => mean == null ? t('noMeasurements') : `${approximate ? '≈ ' : ''}${decimal.format(mean)} min`
+  const count = numberFormatter(locale, 0)
+  const decimal = numberFormatter(locale)
+  const value = (mean: number | null | undefined) => mean == null ? t('noMeasurements') : `${approximate ? '≈ ' : ''}${t('charts:clockDelayValue', { value: decimal.format(mean) })}`
   const period = data.periodLabel
-  const latest = useRef({ t, stationText, value, count, period, cells, side, chooseCell, chooseStation, hourlyStations, hour, data })
-  useEffect(() => { latest.current = { t, stationText, value, count, period, cells, side, chooseCell, chooseStation, hourlyStations, hour, data } })
-  const station = selection?.kind === 'station' ? data?.stations.find((item) => item.stationId === selection.id) : null
-  const cell = useMemo(() => {
-    if (selection?.kind !== 'cell') return null
-    return grids.find((grid) => grid.side === selection.side)?.cells.find((item) => item.cellId === selection.cell.cellId) ?? null
-  }, [selection, grids])
+  const { station, cell } = selected
   const selectedSide = selection?.kind === 'cell' ? selection.side : side
   const highlightedIds = useMemo(() => station ? [station.stationId] : cell?.stations.map((item) => item.stationId) ?? [], [station, cell])
 
-  const scopeIds = useMemo(() => station ? [station.stationId] : cell?.stations.length ? cell.stations.map((item) => item.stationId) : data.stations.map((item) => item.stationId), [station, cell, data])
-  const scopeName = station?.stationName ?? (cell?.stations.length ? t('binTitle', { id: cell.cellId.split('/').at(-1), side: selectedSide / 1000 }) : null)
-  useEffect(() => onScopeChange({ stationIds: scopeIds, name: scopeName }), [scopeIds, scopeName, onScopeChange])
   const stationById = useMemo(() => new Map(hourlyStations.map((item) => [item.stationId, item])), [hourlyStations])
   const displayCells = useMemo(() => cells.map((item) => refreshCell(item, stationById)), [cells, stationById])
+  const displayCellsById = useMemo(() => new Map(displayCells.map((item) => [item.cellId, item])), [displayCells])
   const summary = station ? stationById.get(station.stationId)! : cell ? refreshCell(cell, stationById) : null
-
-  useEffect(() => {
-    if (stationId && data.stations.some((item) => item.stationId === stationId)) {
-      setSelection((current) => current?.kind === 'station' && current.id === stationId ? current : { kind: 'station', id: stationId })
-    } else if (stationId) {
-      onStationChange(null)
-      setSelection(null)
-    } else {
-      setSelection((current) => current?.kind === 'station' ? null : current)
-    }
-  }, [stationId, data.stations, onStationChange])
-
-  useEffect(() => {
-    if (selection?.kind === 'cell' && !cell) setSelection(null)
-  }, [cell, selection])
+  const latest = useRef({ t, stationText, value, count, period, side, chooseCell, chooseStation, stationById, displayCells, displayCellsById, hour, data })
+  useEffect(() => { latest.current = { t, stationText, value, count, period, side, chooseCell, chooseStation, stationById, displayCells, displayCellsById, hour, data } })
 
   useEffect(() => {
     if (selection) {
@@ -113,6 +94,7 @@ export function RailMap({ data, hourlyStations, hour, approximate, onScopeChange
     source?.setData(stationFeatures(data.stations))
   }, [data.stations, status])
 
+
   useEffect(() => {
     if (!containerRef.current) return
     const map = new MapLibreMap({
@@ -125,13 +107,19 @@ export function RailMap({ data, hourlyStations, hour, approximate, onScopeChange
     map.on('zoom', () => setSide(binSideForZoom(map.getZoom())))
     map.addControl(new NavigationControl({ showCompass: false }), 'top-right')
     map.addControl(new AttributionControl({ compact: true }), 'bottom-right')
+    // MapLibre opens compact attribution initially. Keep its native toggle, but
+    // start closed even before asynchronous basemap/source credits arrive.
+    const attribution = map.getContainer().querySelector<HTMLDetailsElement>('.maplibregl-ctrl-attrib')!
+    attribution.classList.add('maplibregl-compact')
+    attribution.classList.remove('maplibregl-compact-show')
+    attribution.open = false
     const popup = new Popup({ closeButton: false, closeOnClick: false })
     popupRef.current = popup
     map.on('movestart', () => popup.remove())
     const color: ExpressionSpecification = ['interpolate', ['linear'], ['coalesce', ['get', 'averageDelayMinutes'], 0]]
-    DELAY_COLORS.forEach((hex, index) => color.push(index * DELAY_MAX_MINUTES / (DELAY_COLORS.length - 1), hex))
+    colorStops(DELAY_MAX_MINUTES).forEach(([value, hex]) => color.push(value, hex))
     map.on('load', () => {
-      map.addSource('delay-hexagons', { type: 'geojson', data: cellFeatures(latest.current.cells.map((item) => refreshCell(item, new Map(latest.current.hourlyStations.map((station) => [station.stationId, station]))))),
+      map.addSource('delay-hexagons', { type: 'geojson', data: cellFeatures(latest.current.displayCells),
         attribution: 'Train observations: Deutsche Bahn · CC BY 4.0 · piebro/deutsche-bahn-data' })
       map.addSource('selected-bin', { type: 'geojson', data: cellFeatures([]) })
       // Bins go beneath the basemap's labels so town names stay readable.
@@ -190,13 +178,13 @@ export function RailMap({ data, hourlyStations, hour, approximate, onScopeChange
         const content = document.createElement('div')
         const title = document.createElement('strong'), mean = document.createElement('div'), stops = document.createElement('div'), period = document.createElement('div')
         const item = feature.layer.id === 'stations'
-          ? ui.hourlyStations.find((entry) => entry.stationId === feature.properties.stationId)
-          : (() => { const target = ui.cells.find((entry) => entry.cellId === feature.properties.cellId); return target ? refreshCell(target, new Map(ui.hourlyStations.map((station) => [station.stationId, station]))) : undefined })()
+          ? ui.stationById.get(String(feature.properties.stationId))
+          : ui.displayCellsById.get(String(feature.properties.cellId))
         if (!item) return
         title.textContent = 'stationName' in item ? item.stationName : ui.t('binTitle', { id: item.cellId.split('/').at(-1), side: ui.side / 1000 })
         mean.textContent = `${ui.stationText('averageDelay')}: ${ui.value(item.averageDelayMinutes)}`
         stops.textContent = `${ui.t('measuredStops')}: ${ui.count.format(item.delayObservations)}`
-        period.textContent = `${ui.period} · ${String(ui.hour).padStart(2, '0')}:00–${String((ui.hour + 1) % 24).padStart(2, '0')}:00`
+        period.textContent = `${ui.period} · ${hourRange(ui.hour)}`
         content.append(title, mean, stops, period)
         popup.setLngLat(event.lngLat).setDOMContent(content).addTo(map)
       })
@@ -209,18 +197,19 @@ export function RailMap({ data, hourlyStations, hour, approximate, onScopeChange
     return () => { popup.remove(); observer.disconnect(); map.remove(); mapRef.current = null }
   }, [])
 
-  const closePanel = () => { onStationChange(null); setSelection(null); mapRef.current?.getCanvas().focus() }
+  const closePanel = () => { onSelect(null); mapRef.current?.getCanvas().focus() }
   return <>
-    <header className="rail-map-heading"><h2>{t('delayMapTitle')}</h2><span>{period} · {String(hour).padStart(2, '0')}:00 · {t('coverage', { count: data.stations.length })}</span></header>
-    {data && <div className="rail-drill-scope" role="status">
-      <strong>{t('zoomScope', { side: side / 1000 })}</strong>
-      <details className="rail-map-help"><summary>{t('mapGuidance')}</summary><div>
+    <ChartHeader title={t('delayMapTitle')} hint={t('charts:mapHintShort')}
+      context={`${hourRange(hour)} · ${t('zoomScope', { side: side / 1000 })}`}
+      help={<>
         <p>{t('zoomHint', { regional: BIN_RESOLUTIONS[1].minZoom, local: BIN_RESOLUTIONS[2].minZoom })}</p>
         <p>{t('selectionHint')}</p>
         <p>{t('coverageNote')} {approximate && t('hourlyApproximateNote')}</p>
+        <p>{t('gridNote', { side: side / 1000, area: count.format(Math.round(HEX_AREA_KM2 * (side / HEX_SIDE_METRES) ** 2)) })}</p>
+        <p>{t('charts:typicalDayNote')}</p><p>{t('dataPeriod')}: {data.coverageLabel}</p>
         <a href={data.source} target="_blank" rel="noreferrer">{t('dataSource')}</a>
-      </div></details>
-    </div>}
+      </>} />
+    <div className="map-legend"><DelayLegend />{side < HEX_SIDE_METRES && <span className="legend-key"><i className="rail-station-key" />{t('stationKey')}</span>}</div>
     <div className={selection ? 'map-workspace has-selection' : 'map-workspace'}>
       <div className="map-frame">
         <div className="rail-map" ref={containerRef} role="region" aria-label={t('delayMapTitle')} />
@@ -230,22 +219,24 @@ export function RailMap({ data, hourlyStations, hour, approximate, onScopeChange
         onKeyDown={(event) => { if (event.key === 'Escape') closePanel() }}>
         <div className="station-panel-header"><span>{station ? stationText('selectedStation') : t('selectedCell')}</span><button type="button" onClick={closePanel}>{stationText('closePanel')}</button></div>
         <h2 id="station-panel-name">{station?.stationName ?? t('binTitle', { id: cell!.cellId.split('/').at(-1), side: selectedSide / 1000 })}</h2>
-        <p className="rail-detail-period">{period}</p>
         {cell && selectedSide !== side && <p className="rail-sparse-note">{t('preservedSelection', { side: selectedSide / 1000 })}</p>}
-        <p className="rail-hour-scope">{t('hourlyDetails', { hour: String(hour).padStart(2, '0') })}</p>
+        <h3 className="rail-hour-scope">{t('hourlyDetails', { range: hourRange(hour) })}</h3>
         <dl className="rail-detail-metrics">
           <div><dt>{stationText('averageDelay')}</dt><dd>{value(summary!.averageDelayMinutes)}</dd></div>
           <div><dt>{t('measuredStops')}</dt><dd>{count.format(summary!.delayObservations)}</dd></div>
-          {station && <>
-            <p className="rail-period-note">{t('fullPeriodDetails')}</p>
+          {cell && <div><dt>{t('measuredStations')}</dt><dd>{'measuredStationCount' in summary! ? summary.measuredStationCount : 0} / {cell.stations.length}</dd></div>}
+        </dl>
+        {station && <>
+          <h3 className="rail-hour-scope">{t('periodDetails')}</h3>
+          <p className="rail-period-note">{t('fullPeriodDetails')}</p>
+          <dl className="rail-detail-metrics">
             <div><dt>{stationText('observations')}</dt><dd>{count.format(station.observations)}</dd></div>
             <div><dt>{stationText('overFive')}</dt><dd>{station.delayedOverFivePercent == null ? '—' : `≈ ${decimal.format(station.delayedOverFivePercent)}%`}</dd></div>
             <div><dt>{stationText('cancellation')}</dt><dd>{station.cancelledPercent == null ? '—' : `≈ ${decimal.format(station.cancelledPercent)}%`}</dd></div>
             <div><dt>{t('evaIds')}</dt><dd>{station.evas.join(', ')}</dd></div>
             <div><dt>{t('trainTypes')}</dt><dd>{station.trainTypes.join(', ') || '—'}</dd></div>
-          </>}
-          {cell && <div><dt>{t('measuredStations')}</dt><dd>{'measuredStationCount' in summary! ? summary.measuredStationCount : 0} / {cell.stations.length}</dd></div>}
-        </dl>
+          </dl>
+        </>}
         {station && <p>{t('coordinates', { latitude: station.latitude.toFixed(4), longitude: station.longitude.toFixed(4) })}</p>}
         {cell && <><h3>{t('stationsInCell')}</h3><ul className="rail-cell-stations">{cell.stations.map((item) => <li key={item.stationId}>
           <button type="button" onClick={() => chooseStation(item.stationId)}>{item.stationName}</button>
@@ -253,9 +244,6 @@ export function RailMap({ data, hourlyStations, hour, approximate, onScopeChange
         {station && <button type="button" className="rail-parent-cell" onClick={() => chooseCell(cells.find((item) => item.stations.some((entry) => entry.stationId === station.stationId))!.cellId)}>{t('viewCell')}</button>}
       </aside>}
     </div>
-    {data && <div className="rail-map-legend">
-      <div><strong>{t('legendTitle')}</strong><div className="rail-delay-ramp" /><div className="rail-delay-ticks">{[0, 5, 10, 15, 20].map((tick) => <span key={tick}>{tick}{tick === 20 ? '+' : ''}</span>)}</div></div>
-      <p><span className="rail-station-key" />{t('stationKey')} · {t('gridNote', { side: side / 1000, area: count.format(Math.round(HEX_AREA_KM2 * (side / HEX_SIDE_METRES) ** 2)) })}</p>
-    </div>}
+
   </>
 }

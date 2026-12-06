@@ -77,7 +77,9 @@ test('selected months and services drive the same ranked stations and weighted h
   assert.equal(map.stations[0].averageDelayMinutes, 2)
   assert.equal(summarizeHourly(buildStationHours(map.stations, filtered.dataset.hourly), [])[12].averageDelayMinutes, 2)
   assert.equal(map.stations.find((item) => item.stationId === 'a')?.averageDelayMinutes, 2)
-  assert.equal(formatMonths(combined.months!, 'en'), 'Jan 2026, Mar 2026')
+  assert.equal(formatMonths(combined.months!, 'en'), 'Jan, Mar')
+  assert.equal(formatMonths(['2025-11', '2025-12', '2026-01'], 'en'), 'Nov – Jan')
+  assert.equal(formatMonths(['2025-11', '2025-12', '2026-01'], 'en', true), 'Nov 2025 – Jan 2026')
 })
 
 test('dashboard retains every matching mapped station in observation-ranked order', () => {
