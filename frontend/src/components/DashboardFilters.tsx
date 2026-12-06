@@ -18,12 +18,13 @@ export interface DashboardFiltersProps {
   onMonths: (months: string[]) => void
   weekday: number | null
   onWeekday: (weekday: number | null) => void
+  onReset: () => void
   loadingMonths: boolean
 }
 
 export function DashboardFilters({
   stations, stationId, onStation, services, selectedServices, onServices, selectedCategory, onCategory,
-  months, selectedMonths, onMonths, weekday, onWeekday, loadingMonths,
+  months, selectedMonths, onMonths, weekday, onWeekday, loadingMonths, onReset,
 }: DashboardFiltersProps) {
   const { t, i18n } = useTranslation('charts')
   const id = useId()
@@ -208,6 +209,7 @@ export function DashboardFilters({
           : t('filterMonthSelection', { count: selectedCount })}
       </p>
       </div>
+      <div className="dashboard-weekday-controls">
       <fieldset className="dashboard-month-filter" aria-busy={loadingMonths} disabled={loadingMonths || months.length === 0}>
         <legend>{t('filterWeekday')}</legend>
         <div className="dashboard-month-buttons">
@@ -222,6 +224,11 @@ export function DashboardFilters({
           })}
         </div>
       </fieldset>
+      <div className="dashboard-reset-control">
+        <span className="dashboard-filter-label">{t('resetLabel')}</span>
+        <button type="button" className="reset-filters" onClick={onReset} title={t('resetFiltersHint')}>{t('resetFilters')}</button>
+      </div>
+      </div>
     </div>
   </div>
 }

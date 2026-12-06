@@ -93,7 +93,7 @@
   "reliabilityComparisonNote": "Show all eight rail groups as comparison context without changing the map’s service filter.",
   "reliabilityEmpty": "No rail groups match this service filter. Clear the filter or enable Compare all groups to explore the rail context.",
   "reliabilityGap": "Difference from network: {{value}} percentage points",
-  "reliabilityColorMeaning": "Circle colour shows the percentage of measured stops delayed more than five minutes on a fixed 0–100% YlOrBr scale. The map uses the same palette for mean delay in minutes on its separate 0–20+ scale. Grey diamonds are network reference percentages; connectors show differences, not changes over time.",
+  "reliabilityColorMeaning": "Circle colour shows the percentage of measured stops delayed more than five minutes on a fixed 0–100% YlOrBr scale. Without an area selection, circles describe the mapped network. When a bin or station is selected, circles describe that area and grey diamonds show the network reference; connectors show differences, not changes over time. The map uses the same palette for mean delay in minutes on its separate 0–20+ scale.",
   "reliabilityHourScope": "{{range}} · Europe/Berlin",
   "reliabilityUnavailable": "Hourly reliability counts are missing from this dataset. Rebuild the data with dbviz setup and refresh this page.",
   "typicalDayShort": "Typical-day averages · Europe/Berlin",
@@ -109,5 +109,12 @@
   "clockHintShort": "Click an hour to update the map.",
   "reliabilityMetric": "Measured stops more than 5 minutes late (%)",
   "delayLegend": "Mean delay · minutes",
-  "weightedMean": "Weighted mean"
+  "weightedMean": "Weighted mean",
+  "resetFilters": "Reset filters",
+  "resetFiltersHint": "Clear station, area, service, month and weekday filters and pause playback. Keep the hour, speed, chart view and map camera.",
+  "reliabilityNetwork": "Mapped network",
+  "reliabilityNetworkRow": "{{group}} · {{range}}: mapped network {{value}}",
+  "reliabilityNetworkSummary": "Mapped network: {{value}}",
+  "reliabilityOverviewHint": "Without an area selection, one coloured circle shows the mapped-network rate. Select a bin or station to add the grey network reference and compare it with the selected area.",
+  "resetLabel": "Reset"
 }

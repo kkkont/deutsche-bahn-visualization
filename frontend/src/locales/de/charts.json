@@ -93,7 +93,7 @@
   "reliabilityComparisonNote": "Alle acht Bahngruppen als Vergleichskontext anzeigen, ohne den Verkehrsfilter der Karte zu ändern.",
   "reliabilityEmpty": "Keine Bahngruppe passt zum Verkehrsfilter. Filter zurücksetzen oder Alle Gruppen vergleichen aktivieren, um den Bahnkontext anzuzeigen.",
   "reliabilityGap": "Unterschied zur Netzreferenz: {{value}} Prozentpunkte",
-  "reliabilityColorMeaning": "Kreisfarben zeigen den Anteil gemessener Halte mit mehr als fünf Minuten Verspätung auf einer festen YlOrBr-Skala von 0–100%. Die Karte verwendet dieselbe Palette für mittlere Verspätung in Minuten mit einer eigenen Skala von 0–20+. Graue Rauten zeigen die Netzreferenz; Verbindungen zeigen Unterschiede, keine zeitlichen Änderungen.",
+  "reliabilityColorMeaning": "Kreisfarben zeigen den Anteil gemessener Halte mit mehr als fünf Minuten Verspätung auf einer festen YlOrBr-Skala von 0–100%. Ohne Gebietsauswahl beschreiben die Kreise das kartierte Netz. Bei einem ausgewählten Hexagon oder Bahnhof beschreiben sie das Gebiet; graue Rauten zeigen die Netzreferenz und Verbindungen die Unterschiede, keine zeitlichen Änderungen. Die Karte verwendet dieselbe Palette für mittlere Verspätung in Minuten mit einer eigenen Skala von 0–20+.",
   "reliabilityHourScope": "{{range}} · Europe/Berlin",
   "reliabilityUnavailable": "Diesem Datensatz fehlen stündliche Zuverlässigkeitszahlen. Daten mit dbviz setup neu erzeugen und die Seite aktualisieren.",
   "typicalDayShort": "Typischer Tagesverlauf · Europe/Berlin",
@@ -109,5 +109,12 @@
   "clockHintShort": "Stunde anklicken, um die Karte zu aktualisieren.",
   "reliabilityMetric": "Gemessene Halte mit mehr als 5 Minuten Verspätung (%)",
   "delayLegend": "Mittlere Verspätung · Minuten",
-  "weightedMean": "Gewichteter Mittelwert"
+  "weightedMean": "Gewichteter Mittelwert",
+  "resetFilters": "Filter zurücksetzen",
+  "resetFiltersHint": "Bahnhofs-, Gebiets-, Verkehrs-, Monats- und Wochentagsfilter löschen und Wiedergabe pausieren. Stunde, Tempo, Diagrammansicht und Kartenausschnitt bleiben erhalten.",
+  "reliabilityNetwork": "Kartiertes Netz",
+  "reliabilityNetworkRow": "{{group}} · {{range}}: kartiertes Netz {{value}}",
+  "reliabilityNetworkSummary": "Kartiertes Netz: {{value}}",
+  "reliabilityOverviewHint": "Ohne Gebietsauswahl zeigt ein farbiger Kreis den Anteil im kartierten Netz. Ein Hexagon oder einen Bahnhof auswählen, um das Gebiet mit der grauen Netzreferenz zu vergleichen.",
+  "resetLabel": "Zurücksetzen"
 }

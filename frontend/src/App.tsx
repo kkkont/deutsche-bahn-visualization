@@ -29,6 +29,7 @@ function App() {
   const [scope, setScope] = useState<MapScope>({ stationIds: [], name: null })
   const [stationId, setStationId] = useState<string | null>(null)
   const [selectionReset, setSelectionReset] = useState(0)
+  const [filtersReset, setFiltersReset] = useState(0)
   const [services, setServices] = useState<string[]>([])
   const [serviceCategory, setServiceCategory] = useState<ServiceCategory | null>(null)
   const [selectedMonths, setSelectedMonths] = useState<string[]>([])
@@ -100,6 +101,28 @@ function App() {
         setSelectedWeekday(activeWeekday)
       }
     }
+  }
+  const resetFilters = () => {
+    if (!loaded) return
+    // Cancel pending period requests before restoring the already-loaded annual data.
+    monthRequest.current?.abort()
+    monthRequest.current = null
+    const allMonths = loaded.dataset.months ?? []
+    setMonthData(null)
+    setSelectedMonths(allMonths)
+    setActiveMonths(allMonths)
+    setSelectedWeekday(null)
+    setActiveWeekday(null)
+    setLoadingMonths(false)
+    setMonthError(null)
+    setServices([])
+    setServiceCategory(null)
+    setCompareAllGroups(false)
+    setStationId(null)
+    setScope({ stationIds: [], name: null })
+    setSelectionReset((value) => value + 1)
+    setFiltersReset((value) => value + 1)
+    setPlaying(false)
   }
   const periodData = useMemo(() => loaded ? (monthData ? combineMonths(monthData, activeMonths) : loaded.dataset) : null,
     [loaded, monthData, activeMonths])
@@ -189,14 +212,16 @@ function App() {
             <span className="dashboard-period-summary">{formatMonths(activeMonths, i18n.resolvedLanguage ?? 'en')}</span>
             <p>{chartText('typicalDayShort')}</p></div>
           <div className="dashboard-filter-row">
-            <DashboardFilters stations={model.stations} stationId={stationId} onStation={(id) => { setStationId(id); if (id === null) setSelectionReset((value) => value + 1) }}
+            <DashboardFilters key={filtersReset} stations={model.stations} stationId={stationId} onStation={(id) => { setStationId(id); if (id === null) setSelectionReset((value) => value + 1) }}
               services={serviceOptions} selectedServices={serviceCategory ? activeServices : services}
               selectedCategory={serviceCategory} onCategory={(category) => { setServiceCategory(category); setServices([]) }}
               onServices={(values) => { setServiceCategory(null); setServices(values) }}
               months={loaded?.dataset.months ?? []} selectedMonths={selectedMonths} onMonths={(months) => void changePeriod(months, selectedWeekday)}
               weekday={selectedWeekday} onWeekday={(weekday) => void changePeriod(selectedMonths, weekday)}
-              loadingMonths={loadingMonths} />
-            <PlaybackControls {...playback} />
+              loadingMonths={loadingMonths} onReset={resetFilters} />
+            <div className="dashboard-actions">
+              <PlaybackControls {...playback} />
+            </div>
           </div>
           {monthError && <p role="alert">{chartText(monthError === 'weekday' ? 'weekdayLoadError' : 'monthLoadError')}</p>}
         </section>

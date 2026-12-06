@@ -2,7 +2,9 @@
 
 The lower-right panel compares eight shared rail groups. YlOrBr-coloured circles represent
 the selected map station/bin; without an explicit map selection they represent
-all mapped stations. Hollow grey diamonds represent all mapped stations for the
+all mapped stations. In the network overview, each row shows only one coloured
+circle, labelled Mapped network. Selecting a station/bin adds hollow grey
+diamonds representing all mapped stations for the
 same selected hour, months and weekday. The reference includes the selected area; it is not an
 independent control population or an official nationwide punctuality statistic.
 
@@ -66,9 +68,8 @@ metric and legend precede the plot; see [chart layout rationale](chart-layout.md
 Local circles use Tol YlOrBr on a fixed **0–100%** domain. The colour ramp shares
 the percentage axis; higher percentages are browner. This differs from the map
 legend, which encodes mean delay in **minutes, 0–20+**. The map legend and its
-colours are unchanged. Network diamonds stay grey, and selection stays light blue.
-The metric title, period/area labels and selected-hour/playback note stay
-visible. With one group shown, a sentence gives both percentages directly.
+colours are unchanged. Network reference diamonds appear only for an explicit station/bin selection and stay grey; selection stays light blue.
+The metric title and selected hour stay visible; the common toolbar names the area and period. With one group shown, a sentence gives the network rate or both percentages when comparing an area.
 
 ## Details and accessibility
 
