@@ -62,6 +62,12 @@ h1 { font-size: 26px; line-height: 1.1; font-weight: 600; margin: 0; }
 .dashboard-station-option small { flex: none; color: var(--muted); font: 10px var(--mono); }
 .dashboard-service-option { cursor: pointer; }
 .dashboard-service-option input { width: 16px; height: 16px; flex: none; accent-color: #33658a; }
+.dashboard-service-category { display: block; color: var(--muted); font-size: 11px; }
+.dashboard-service-membership { margin: 8px 0; font-size: 12px; }
+.dashboard-service-membership dl { max-height: 180px; overflow-y: auto; }
+.dashboard-service-membership dt { font-weight: 600; }
+.dashboard-service-membership dd { margin: 3px 0 10px; overflow-wrap: anywhere; }
+.dashboard-service-popover { max-height: min(70dvh, 640px); overflow-y: auto; }
 .dashboard-service-presets { min-width: 0; margin: 0 0 10px; padding: 0; border: 0; }
 .dashboard-service-presets legend { padding: 0; margin-bottom: 6px; font-size: 11px; font-weight: 500; }
 .dashboard-service-presets > div { display: flex; flex-wrap: wrap; gap: 5px; }

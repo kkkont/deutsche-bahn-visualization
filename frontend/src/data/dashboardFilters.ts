@@ -35,15 +35,15 @@ export function availableServices(dataset: Dataset, locations: StationLocations)
   const mapped = new Set(locations.features.map((feature) => feature.properties.id))
   const services = new Set<string>()
   for (const row of dataset.stations) {
-    if (row.delayObservations > 0 && mapped.has(row.stationId)) for (const type of row.trainTypes) services.add(type)
+    if (row.observations > 0 && mapped.has(row.stationId)) for (const type of row.trainTypes) services.add(type)
   }
   return [...services].sort()
 }
 
-export function filterDashboard(dataset: Dataset, locations: StationLocations, services: string[]) {
+export function filterDashboard(dataset: Dataset, locations: StationLocations, services: string[], hasServiceFilter = services.length > 0) {
   const selected = new Set(services)
-  const stations = selected.size ? dataset.stations.filter((row) => row.trainTypes.some((type) => selected.has(type))) : dataset.stations
-  const hourly = selected.size ? dataset.hourly.filter((row) => selected.has(row.trainType)) : dataset.hourly
+  const stations = hasServiceFilter ? dataset.stations.filter((row) => row.trainTypes.some((type) => selected.has(type))) : dataset.stations
+  const hourly = hasServiceFilter ? dataset.hourly.filter((row) => selected.has(row.trainType)) : dataset.hourly
   const observations = new Map<string, number>()
   for (const row of stations) observations.set(row.stationId, (observations.get(row.stationId) ?? 0) + row.observations)
   const features = locations.features.filter((feature) => (observations.get(feature.properties.id) ?? 0) > 0)

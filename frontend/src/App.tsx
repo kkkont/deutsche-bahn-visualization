@@ -11,6 +11,8 @@ import type { Dataset } from './data/types'
 import { buildStationHours, hourlyIsApproximate, summarizeHourly } from './data/linkedHourly'
 import type { MapScope } from './data/linkedHourly'
 import { availableServices, combineMonths, filterDashboard, formatMonths } from './data/dashboardFilters'
+import { servicesInCategory } from './data/serviceGroups'
+import type { ServiceCategory } from './data/serviceGroups'
 
 function App() {
   const { t, i18n } = useTranslation('common')
@@ -23,6 +25,7 @@ function App() {
   const [scope, setScope] = useState<MapScope>({ stationIds: [], name: null })
   const [stationId, setStationId] = useState<string | null>(null)
   const [services, setServices] = useState<string[]>([])
+  const [serviceCategory, setServiceCategory] = useState<ServiceCategory | null>(null)
   const [selectedMonths, setSelectedMonths] = useState<string[]>([])
   const [activeMonths, setActiveMonths] = useState<string[]>([])
   const [selectedWeekday, setSelectedWeekday] = useState<number | null>(null)
@@ -96,9 +99,11 @@ function App() {
   const periodData = useMemo(() => loaded ? (monthData ? combineMonths(monthData, activeMonths) : loaded.dataset) : null,
     [loaded, monthData, activeMonths])
   const serviceOptions = useMemo(() => loaded && periodData ? availableServices(periodData, loaded.locations) : [], [loaded, periodData])
-  const activeServices = useMemo(() => services.filter((service) => serviceOptions.includes(service)), [services, serviceOptions])
-  const filtered = useMemo(() => loaded && periodData ? filterDashboard(periodData, loaded.locations, activeServices) : null,
-    [loaded, periodData, activeServices])
+  const activeServices = useMemo(() => serviceCategory ? servicesInCategory(serviceOptions, serviceCategory)
+    : services.filter((service) => serviceOptions.includes(service)), [services, serviceOptions, serviceCategory])
+  const hasServiceFilter = serviceCategory !== null || services.length > 0
+  const filtered = useMemo(() => loaded && periodData ? filterDashboard(periodData, loaded.locations, activeServices, hasServiceFilter) : null,
+    [loaded, periodData, activeServices, hasServiceFilter])
   const weekdayLabel = activeWeekday === null ? '' : new Intl.DateTimeFormat(i18n.resolvedLanguage ?? 'en',
     { weekday: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(2024, 0, activeWeekday)))
   const model = useMemo(() => filtered ? { ...prepareRailMap(filtered.dataset, filtered.locations),
@@ -157,7 +162,9 @@ function App() {
           <div className="dashboard-context"><strong>{scopeLabel}</strong><p>{chartText('typicalDayNote')}</p></div>
           <div className="dashboard-filter-row">
             <DashboardFilters stations={model.stations} stationId={stationId} onStation={setStationId}
-              services={serviceOptions} selectedServices={activeServices} onServices={setServices}
+              services={serviceOptions} selectedServices={serviceCategory ? activeServices : services}
+              selectedCategory={serviceCategory} onCategory={(category) => { setServiceCategory(category); setServices([]) }}
+              onServices={(values) => { setServiceCategory(null); setServices(values) }}
               months={loaded?.dataset.months ?? []} selectedMonths={selectedMonths} onMonths={(months) => void changePeriod(months, selectedWeekday)}
               weekday={selectedWeekday} onWeekday={(weekday) => void changePeriod(selectedMonths, weekday)}
               loadingMonths={loadingMonths} />
