@@ -10,7 +10,7 @@ from typing import List, Optional, Sequence
 import polars as pl
 
 from .build import build_outputs, load_station_lookup, write_outputs
-from .partials import cached_months, read_meta, read_months, summarize_month, summarize_weekdays, write_month
+from .partials import cached_months, hourly_cache_current, read_meta, read_months, summarize_month, summarize_weekdays, write_month
 from .sources import HuggingFaceSource, LocalParquetSource
 from .stations import download_db_stations, stations_geojson, write_geojson
 
@@ -68,7 +68,7 @@ def ingest(args: argparse.Namespace) -> None:
                 raise SystemExit(f"{month}: ingest the monthly summaries first")
             directory = args.processed_dir / month
             weekday_files = [directory / f"weekday_{name}.parquet" for name in ("station_type", "station_hour")]
-            if all(path.is_file() for path in weekday_files) and not args.force:
+            if all(path.is_file() for path in weekday_files) and hourly_cache_current(directory / "weekday_station_hour.parquet") and not args.force:
                 print(f"{month}: weekdays already cached, skipping (use --force to redo)")
                 continue
             path = source.fetch(month)
@@ -78,7 +78,7 @@ def ingest(args: argparse.Namespace) -> None:
             if source.disposable and not args.keep_raw:
                 path.unlink()
             continue
-        if month in done and not args.force:
+        if month in done and hourly_cache_current(args.processed_dir / month / "station_hour.parquet") and not args.force:
             print(f"{month}: already cached, skipping (use --force to redo)")
             continue
         path = source.fetch(month)
@@ -97,8 +97,10 @@ def setup(args: argparse.Namespace) -> None:
         directory = args.processed_dir / month
         needs_month = not (directory / "meta.json").is_file() or any(
             not (directory / f"{name}.parquet").is_file() for name in ("station_type", "station_hour"))
+        needs_month = needs_month or not hourly_cache_current(directory / "station_hour.parquet")
         needs_weekdays = needs_month or any(not (directory / f"weekday_{name}.parquet").is_file()
                              for name in ("station_type", "station_hour"))
+        needs_weekdays = needs_weekdays or not hourly_cache_current(directory / "weekday_station_hour.parquet")
         if not needs_month and not needs_weekdays:
             print(f"{month}: using cached summaries")
             continue

@@ -19,6 +19,8 @@ export interface StationMetric extends StationLocation {
 
 export interface HourPoint {
   totalDelayMinutes?: number
+  observations?: number
+  delayedOverFiveCount?: number
   stationId: string
   trainType: string
   hour: number

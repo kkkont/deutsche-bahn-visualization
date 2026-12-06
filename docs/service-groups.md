@@ -37,8 +37,8 @@ unseen labels default to Unclassified rather than being dropped.
 
 Records with observations but no measured delay remain in the picker. Missing
 measurements mean no delay estimate, not zero delay. Reliability percentages pool exact delayed-stop and measured-stop counts rather
-than averaging station percentages. Older exports without delayed-stop counts use
-a flagged approximation. Cancellation percentages remain rounded in the export.
+than averaging station percentages. Hourly exports without delayed-stop counts show an explicit rebuild message;
+all-day percentages are never used as hourly values. Cancellation percentages remain rounded in the export.
 
 ## Filters and linking
 

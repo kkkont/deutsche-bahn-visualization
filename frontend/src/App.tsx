@@ -6,7 +6,7 @@ import { PlaybackControls } from './components/PlaybackControls'
 import { HourlyPulse } from './components/HourlyPulse'
 import { DashboardFilters } from './components/DashboardFilters'
 import { ServiceReliability } from './components/ServiceReliability'
-import { summarizeServiceReliability } from './data/serviceReliability'
+import { indexReliabilityHours, summarizeServiceReliability } from './data/serviceReliability'
 import { prepareRailMap } from './data/railMapData'
 import type { StationLocations } from './data/railMapData'
 import type { Dataset } from './data/types'
@@ -118,11 +118,12 @@ function App() {
   const clockData = useMemo(() => filtered ? { period: filtered.dataset.period, months: filtered.dataset.months,
     source: filtered.dataset.source, timezone: 'Europe/Berlin', hours } : null, [filtered, hours])
   const approximate = filtered ? hourlyIsApproximate(filtered.dataset) : false
-  const reliability = useMemo(() => loaded && periodData ? summarizeServiceReliability(periodData.stations,
+  const reliabilityHours = useMemo(() => periodData ? indexReliabilityHours(periodData.hourly) : null, [periodData])
+  const reliability = useMemo(() => loaded && reliabilityHours ? summarizeServiceReliability(reliabilityHours[hour],
     loaded.locations.features.map((feature) => feature.properties.id),
     stationId ? [stationId] : scope.name ? scope.stationIds : null,
     hasServiceFilter ? activeServices : null, compareAllGroups) : null,
-  [loaded, periodData, stationId, scope, hasServiceFilter, activeServices, compareAllGroups])
+  [loaded, reliabilityHours, hour, stationId, scope, hasServiceFilter, activeServices, compareAllGroups])
   const changeScope = useCallback((next: MapScope) => setScope(next), [])
   const chooseHour = useCallback((next: number) => { setPlaying(false); setHour(next) }, [])
   const togglePlaying = useCallback(() => setPlaying((value) => !value), [])
@@ -203,7 +204,7 @@ function App() {
               : <DelayClock data={clockData} selectedHour={hour} onHour={chooseHour} scopeLabel={scopeLabel} playing={playing} approximate={approximate} />}
           </section>
           {reliability && <ServiceReliability data={reliability} scopeLabel={reliabilityScopeLabel}
-            periodLabel={model.periodLabel} selectedCategory={serviceCategory} hasFilter={hasServiceFilter}
+            periodLabel={model.periodLabel} hour={hour} selectedCategory={serviceCategory} hasFilter={hasServiceFilter}
             compareAllGroups={compareAllGroups} onCompare={setCompareAllGroups}
             onGroup={(category) => { setServiceCategory(category); setServices([]) }}
             onClear={() => { setServiceCategory(null); setServices([]) }} />}

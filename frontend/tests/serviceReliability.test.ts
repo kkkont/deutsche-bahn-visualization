@@ -1,12 +1,12 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { summarizeServiceReliability } from '../src/data/serviceReliability.ts'
-import type { StationMetric } from '../src/data/types.ts'
+import { indexReliabilityHours, summarizeServiceReliability } from '../src/data/serviceReliability.ts'
+import type { HourPoint } from '../src/data/types.ts'
 
-const row = (stationId: string, type: string, measured: number, delayed: number): StationMetric => ({
-  stationId, stationName: stationId, latitude: 52, longitude: 10, evas: [stationId], trainTypes: [type],
+const row = (stationId: string, type: string, measured: number, delayed: number): HourPoint => ({
+  stationId, trainType: type, hour: 12,
   observations: measured, delayObservations: measured, delayedOverFiveCount: delayed,
-  averageDelayMinutes: 0, delayedOverFivePercent: 99, cancelledPercent: 0,
+  averageDelayMinutes: 0,
 })
 
 test('scope and network pool exact delayed-stop counts across aliases and months, not percentages', () => {
@@ -17,7 +17,6 @@ test('scope and network pool exact delayed-stop counts across aliases and months
   assert.equal(groups[0].reference.percent, 1)
   assert.equal(groups[0].local.measured, 10)
   assert.equal(groups[0].reference.measured, 100)
-  assert.equal(groups[0].local.approximate, false)
   assert.deepEqual(groups[0].local.codes, ['ICE', 'ice'])
   const network = summarizeServiceReliability(rows, ['a', 'b'], null, null)
   assert.deepEqual(network.groups[0].local, network.groups[0].reference)
@@ -66,14 +65,29 @@ test('bus and unknown records are disclosed outside the eight groups, including 
     'a filter with no codes available in this period must explicitly label the rail context')
 })
 
-test('older exports estimate weighted numerators and clearly flag approximation', () => {
+test('legacy hourly data cannot invent threshold counts or silently use all-day rates', () => {
   const legacy = row('a', 'ICE', 10, 0)
   delete legacy.delayedOverFiveCount
-  legacy.delayedOverFivePercent = 20
   const result = summarizeServiceReliability([legacy, row('b', 'ICE', 90, 0)], ['a', 'b'], ['a'], null)
-  assert.equal(result.groups[0].local.percent, 20)
-  assert.equal(result.groups[0].reference.percent, 2)
-  assert.equal(result.groups[0].local.approximate, true)
-  assert.equal(result.groups[0].reference.approximate, true)
-  assert.throws(() => summarizeServiceReliability([{ ...legacy, trainTypes: ['ICE', 'IC'] }], ['a'], null, null))
+  assert.equal(result.unavailable, true)
+  assert.deepEqual(result.groups, [])
+  const missingObservations = row('a', 'ICE', 10, 2)
+  delete missingObservations.observations
+  assert.equal(summarizeServiceReliability([missingObservations], ['a'], ['a'], null).unavailable, true)
+  assert.equal(summarizeServiceReliability([], ['a'], ['a'], null).unavailable, false)
+})
+
+test('changing the indexed hour updates both local and network rates without mixing hours', () => {
+  const rows = [row('a', 'ICE', 10, 1), row('b', 'ICE', 90, 9),
+    { ...row('a', 'ICE', 10, 9), hour: 13 }, { ...row('b', 'ICE', 90, 0), hour: 13 }]
+  const indexed = indexReliabilityHours(rows)
+  const noon = summarizeServiceReliability(indexed[12], ['a', 'b'], ['a'], null)
+  const afternoon = summarizeServiceReliability(indexed[13], ['a', 'b'], ['a'], null)
+  assert.equal(noon.groups[0].local.percent, 10)
+  assert.equal(noon.groups[0].reference.percent, 10)
+  assert.equal(afternoon.groups[0].local.percent, 90)
+  assert.equal(afternoon.groups[0].reference.percent, 9)
+  assert.equal(summarizeServiceReliability(indexed[0], ['a', 'b'], ['a'], null).groups[0].local.percent, null)
+  assert.equal(indexed.flat().length, rows.length)
+  assert.equal(indexReliabilityHours([...rows, { ...rows[0], hour: 24 }]).flat().length, rows.length)
 })

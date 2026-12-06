@@ -3,7 +3,7 @@
 The lower-right panel compares eight shared rail groups. YlOrBr-coloured circles represent
 the selected map station/bin; without an explicit map selection they represent
 all mapped stations. Hollow grey diamonds represent all mapped stations for the
-same months and weekday. The reference includes the selected area; it is not an
+same selected hour, months and weekday. The reference includes the selected area; it is not an
 independent control population or an official nationwide punctuality statistic.
 
 ## Metric and time scope
@@ -12,14 +12,23 @@ The horizontal axis is fixed at 0–100 percent:
 
 `100 × sum(stops delayed >5 minutes) / sum(stops with measured delay)`
 
-`delayedOverFiveCount` is exported from cached `over_five_count` values for the
-annual, monthly and weekday files. No raw-data download is needed to rebuild these
-exports. Missing measurements yield no dot/a dash; measured zero yields a zero dot.
-Older exports fall back to weighted rounded percentages and display an ≈ sign.
-Map station/bin over-five-minute summaries also prefer the exact count when present.
+`delayedOverFiveCount` and `observations` are exported in every hourly row, using
+the cached `over_five_count`, `delay_count` and observed-stop counts. This applies
+to annual, monthly and weekday exports. Older caches only had hourly sums/counts
+and must be upgraded from source data using `dbviz setup`; their hourly late rates
+cannot be recovered from means. Setup checks the cache columns and upgrades monthly
+and weekday summaries automatically. `dbviz build` reports stale caches rather than
+creating an incorrect export. Missing measurements yield no dot/a dash; measured
+zero yields a zero dot. A legacy frontend export without the new hourly counts
+shows an explicit rebuild message, never an estimated or all-day substitute.
+Station-profile full-period rates remain separately labelled in the map details.
 
-This is an **all-hours** summary, explicitly labelled in the panel. Month and weekday
-filters change it; hourly playback and switching between line/clock views do not.
+This summary follows the shared **selected hour and playback**, as well as month
+and weekday filters. Both the local and network reference rates update for the same
+hour. Switching between line/clock views preserves the hour. The displayed hour
+range uses Europe/Berlin local time, including 23:00–00:00. It pools that hour across
+the selected period, not one specific recorded day. Hours are indexed once per
+period and reused during playback.
 The stop definition, threshold and denominators come from this project's pipeline;
 they do not describe unique train journeys, passengers or cancellation frequency.
 
@@ -54,14 +63,14 @@ Local circles use Tol YlOrBr on a fixed **0–100%** domain. The colour ramp sha
 the percentage axis; higher percentages are browner. This differs from the map
 legend, which encodes mean delay in **minutes, 0–20+**. The map legend and its
 colours are unchanged. Network diamonds stay grey, and selection stays light blue.
-The metric title, period/area labels and playback-independent time note stay
+The metric title, period/area labels and selected-hour/playback note stay
 visible. With one group shown, a sentence gives both percentages directly.
 
 ## Details and accessibility
 
 Rows are native buttons supporting keyboard focus, Enter/Space and pressed states.
 Hover or focus opens details containing both rates, their delayed/measured counts,
-the period and local source codes. Low counts are shown rather than hidden behind
+the hour range, period and local source codes. Low counts are shown rather than hidden behind
 an arbitrary minimum threshold. Colour is reinforced by circle/diamond shapes,
 direct local percentage labels and accessible row names. A method disclosure
 explains context, coverage, missing values and the reference population.
