@@ -3,10 +3,10 @@ import { arc, lineRadial, scaleLinear } from 'd3'
 import { useTranslation } from 'react-i18next'
 
 import type { ClockData, ClockHour } from '../data/linkedHourly'
-import { DELAY_COLORS as delayColors, DELAY_MAX_MINUTES } from '../data/delayColors'
+import { delayColor } from '../data/delayColors'
 import { formatMonths } from '../data/dashboardFilters'
 
-const hourLabel = (hour: number) => `${String(hour).padStart(2, '0')}:00`
+import { hourLabel, hourRange, numberFormatter } from '../data/formatting'
 const hourAngle = (hour: number) => hour * Math.PI / 12
 
 export function DelayClock({ data, selectedHour, onHour, scopeLabel, playing, approximate }: {
@@ -17,13 +17,9 @@ export function DelayClock({ data, selectedHour, onHour, scopeLabel, playing, ap
   const gradientId = useId()
   const svgRef = useRef<SVGSVGElement>(null)
   const locale = i18n.resolvedLanguage ?? 'en'
-  const number = new Intl.NumberFormat(locale, { maximumFractionDigits: 1 })
-  const count = new Intl.NumberFormat(locale)
+  const number = numberFormatter(locale)
+  const count = numberFormatter(locale, 0)
   const measured = data?.hours.filter((point) => point.averageDelayMinutes !== null) ?? []
-  const delayColor = scaleLinear<string>()
-    .domain(delayColors.map((_, index) => index * DELAY_MAX_MINUTES / (delayColors.length - 1)))
-    .range(delayColors)
-    .clamp(true)
   const radius = scaleLinear()
     .domain([
       Math.min(0, ...measured.map((point) => point.averageDelayMinutes!)),
@@ -132,12 +128,10 @@ export function DelayClock({ data, selectedHour, onHour, scopeLabel, playing, ap
                   </g>
                 )
               })}
-              <text textAnchor="middle" y={-8} className="delay-clock-center-hour" aria-hidden="true">{hourLabel(selectedHour)}</text>
-              <text textAnchor="middle" y={16} className="delay-clock-center-value" aria-hidden="true">{selectedDelay}</text>
             </g>
           </svg>
           <div className="delay-clock-details">
-            <div className="delay-clock-selected-hour">{hourLabel(selectedHour)}–{hourLabel((selectedHour + 1) % 24)}</div>
+            <div className="delay-clock-selected-hour">{hourRange(selectedHour)}</div>
             <div className="delay-clock-readout" aria-live={playing ? 'off' : 'polite'} aria-atomic="true">
               <span>{t('clockMeanDelay')}</span>
               <strong>{approximate && selected?.averageDelayMinutes !== null ? '≈ ' : ''}{selectedDelay}</strong>

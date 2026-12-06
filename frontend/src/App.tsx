@@ -28,6 +28,7 @@ function App() {
   const [speed, setSpeed] = useState(1)
   const [scope, setScope] = useState<MapScope>({ stationIds: [], name: null })
   const [stationId, setStationId] = useState<string | null>(null)
+  const [selectionReset, setSelectionReset] = useState(0)
   const [services, setServices] = useState<string[]>([])
   const [serviceCategory, setServiceCategory] = useState<ServiceCategory | null>(null)
   const [selectedMonths, setSelectedMonths] = useState<string[]>([])
@@ -111,8 +112,9 @@ function App() {
   const weekdayLabel = activeWeekday === null ? '' : new Intl.DateTimeFormat(i18n.resolvedLanguage ?? 'en',
     { weekday: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(2024, 0, activeWeekday)))
   const model = useMemo(() => filtered ? { ...prepareRailMap(filtered.dataset, filtered.locations),
-    source: filtered.dataset.source, period: filtered.dataset.period,
-    periodLabel: [formatMonths(filtered.dataset.months ?? [], i18n.resolvedLanguage ?? 'en'), weekdayLabel].filter(Boolean).join(' · ') } : null, [filtered, i18n.resolvedLanguage, weekdayLabel])
+    source: filtered.dataset.source,
+    coverageLabel: formatMonths(loaded?.dataset.months ?? [], i18n.resolvedLanguage ?? 'en', true),
+    periodLabel: [formatMonths(filtered.dataset.months ?? [], i18n.resolvedLanguage ?? 'en'), weekdayLabel].filter(Boolean).join(' · ') } : null, [filtered, loaded, i18n.resolvedLanguage, weekdayLabel])
   const stationHours = useMemo(() => model && filtered ? buildStationHours(model.stations, filtered.dataset.hourly) : [], [model, filtered])
   const hours = useMemo(() => summarizeHourly(stationHours, scope.stationIds), [stationHours, scope.stationIds])
   const clockData = useMemo(() => filtered ? { period: filtered.dataset.period, months: filtered.dataset.months,
@@ -174,7 +176,7 @@ function App() {
         <section className="dashboard-toolbar" aria-label={chartText('dashboardFilters')}>
           <div className="dashboard-context"><strong>{scopeLabel}</strong><p>{chartText('typicalDayNote')}</p></div>
           <div className="dashboard-filter-row">
-            <DashboardFilters stations={model.stations} stationId={stationId} onStation={setStationId}
+            <DashboardFilters stations={model.stations} stationId={stationId} onStation={(id) => { setStationId(id); if (id === null) setSelectionReset((value) => value + 1) }}
               services={serviceOptions} selectedServices={serviceCategory ? activeServices : services}
               selectedCategory={serviceCategory} onCategory={(category) => { setServiceCategory(category); setServices([]) }}
               onServices={(values) => { setServiceCategory(null); setServices(values) }}
@@ -188,7 +190,7 @@ function App() {
         <section className="station-map-dashboard" aria-label={chartText('linkedPlayback')}>
           <section className="linked-map-view" aria-label={t('common:title')}>
             <RailMap data={model} hourlyStations={stationHours[hour]} hour={hour} approximate={approximate}
-              onScopeChange={changeScope} stationId={stationId} onStationChange={setStationId} />
+              onScopeChange={changeScope} selectionReset={selectionReset} stationId={stationId} onStationChange={setStationId} />
           </section>
           <section className="linked-chart-panel" aria-label={chartText('hourlyViews')}>
             <div className="chart-view-switch" role="group" aria-label={chartText('chartView')}>

@@ -56,8 +56,8 @@
   "filterAllWeekdays": "All days",
   "filterNoMonths": "No monthly data available.",
   "filterMonthUnavailable": "No data for this month.",
-  "filterMonthSelection_one": "{{count}} calendar month selected across available years · keep at least one.",
-  "filterMonthSelection_other": "{{count}} calendar months selected across available years · keep at least one.",
+  "filterMonthSelection_one": "{{count}} month selected",
+  "filterMonthSelection_other": "{{count}} months selected",
   "serviceGroups": {
     "ice": "ICE",
     "intercity": "IC / EC",

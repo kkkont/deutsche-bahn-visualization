@@ -3,10 +3,6 @@
   "stationError": "Die Kartendaten konnten nicht geladen werden. Bitte lade die Seite neu.",
   "delayMapTitle": "Mittlere Verspätung nach Gebiet",
   "coverage": "{{count}} kartierte Bahnhöfe",
-  "selectStation": "Bahnhof untersuchen",
-  "chooseStation": "Bahnhof auswählen …",
-  "selectCell": "Hexagon untersuchen",
-  "chooseCell": "Hexagon auswählen …",
   "selectedCell": "GEBIETSPROFIL",
   "noMeasurements": "Keine gemessenen Verspätungen",
   "measuredStops": "Zughalte mit Verspätungsmessung",
@@ -21,7 +17,7 @@
   "gridNote": "Flächentreues Raster · {{side}} km Kantenlänge · je ≈ {{area}} km²",
   "coverageNote": "Die Hexagone beschreiben die aktuell gefilterten kartierten Bahnhöfe. Leere Gebiete enthalten keine kartierten Beobachtungen; ungefüllte Hexagone haben keine Verspätungsmessungen.",
   "dataSource": "Daten: Deutsche Bahn · CC BY 4.0 · piebro/deutsche-bahn-data",
-  "hourlyDetails": "Stündliche Verspätungsmessungen · {{hour}}:00",
+  "hourlyDetails": "Ausgewählte Stunde · {{range}}",
   "fullPeriodDetails": "Die folgenden Anzahlen und Anteile gelten für die ausgewählten Monate, Wochentage und Verkehrsarten.",
   "hourlyApproximateNote": "Näherungswerte, da dieser Export gerundete Mittelwerte je Verkehrsart enthält.",
   "mapGuidance": "Kartenhinweise & Daten",
@@ -29,5 +25,7 @@
   "zoomScope": "Automatisches Raster · {{side}} km Kantenlänge",
   "zoomHint": "Zoomen ändert die Rastergröße: unter Zoom {{regional}} sind es 50 km, ab {{regional}} bis unter {{local}} 10 km und ab {{local}} 2 km Kantenlänge. Bahnhofsmarker erscheinen ab Zoom {{regional}}. Klicken öffnet Details, ohne die Karte zu bewegen.",
   "selectionHint": "Das Raster umfasst das gesamte kartierte Netz. Beim Zoomen bleiben ausgewählte Bahnhöfe und ihr verknüpfter Tagesverlauf erhalten. Die gestrichelte Kontur markiert das ausgewählte Hexagon; neue Hexagonfarben beschreiben alle Bahnhöfe der jeweiligen Zelle.",
-  "preservedSelection": "Auswahl bleibt erhalten: Die Bahnhöfe dieses {{side}}-km-Hexagons bestimmen weiterhin die Diagramme. Ein neues Hexagon ändert die Gruppe."
+  "preservedSelection": "Auswahl bleibt erhalten: Die Bahnhöfe dieses {{side}}-km-Hexagons bestimmen weiterhin die Diagramme. Ein neues Hexagon ändert die Gruppe.",
+  "periodDetails": "Ausgewählter Zeitraum",
+  "dataPeriod": "Datenzeitraum"
 }

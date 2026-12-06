@@ -3,10 +3,6 @@
   "stationError": "The map data could not be loaded. Please reload the page.",
   "delayMapTitle": "Average delays by area",
   "coverage": "{{count}} mapped stations",
-  "selectStation": "Inspect a station",
-  "chooseStation": "Choose a station…",
-  "selectCell": "Inspect a bin",
-  "chooseCell": "Choose a bin…",
   "selectedCell": "AREA PROFILE",
   "noMeasurements": "No measured delays",
   "measuredStops": "Measured train stops",
@@ -21,7 +17,7 @@
   "gridNote": "Equal-area grid · {{side}} km sides · ≈ {{area}} km² each",
   "coverageNote": "Bins describe the currently filtered mapped stations. Empty areas have no mapped observations; outlined bins have no measured delays.",
   "dataSource": "Data: Deutsche Bahn · CC BY 4.0 · piebro/deutsche-bahn-data",
-  "hourlyDetails": "Hourly delay measurements · {{hour}}:00",
+  "hourlyDetails": "Selected hour · {{range}}",
   "fullPeriodDetails": "The following counts and rates describe the selected months, weekdays and services.",
   "hourlyApproximateNote": "Means are approximate because this export contains rounded service-type averages.",
   "mapGuidance": "Map guidance & data",
@@ -29,5 +25,7 @@
   "zoomScope": "Automatic bins · {{side}} km sides",
   "zoomHint": "Zoom to change bin size: below zoom {{regional}}, 50 km sides; from zoom {{regional}} to below {{local}}, 10 km; zoom {{local}} and above, 2 km. Station markers appear from zoom {{regional}}. Clicking bins or stations opens details without moving the map.",
   "selectionHint": "The grids cover the full mapped network. Zooming preserves the selected stations and their linked chart profile. The dashed outline marks the selected bin; new bin colours describe all stations in each current cell.",
-  "preservedSelection": "Selection kept: this {{side}} km bin’s stations still drive the charts. Select a new bin to change the group."
+  "preservedSelection": "Selection kept: this {{side}} km bin’s stations still drive the charts. Select a new bin to change the group.",
+  "periodDetails": "Selected period",
+  "dataPeriod": "Dataset coverage"
 }

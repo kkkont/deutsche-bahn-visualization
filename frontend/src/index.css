@@ -15,7 +15,6 @@
   --mono: 'DM Mono', monospace;
   --tol-light-blue: #77AADD;
   --average-color: #666666;
-  --delay-scale: linear-gradient(to right, #FFFFE5, #FFF7BC, #FEE391, #FEC44F, #FB9A29, #EC7014, #CC4C02, #993404, #662506);
 }
 * { box-sizing: border-box; }
 body { margin: 0; min-width: 320px; }
@@ -36,8 +35,7 @@ h1 { font-size: 26px; line-height: 1.1; font-weight: 600; margin: 0; }
 .dashboard-context { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 6px 18px; margin-bottom: 10px; }
 .dashboard-context > strong { font-size: 13px; }
 .dashboard-context > p { font-size: 10px; color: var(--muted); margin: 0; line-height: 1.4; }
-.dashboard-filter-row, .dashboard-map-filters, .rail-map-filters, .linked-playback { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 16px; }
-.dashboard-map-filters { flex: 1; }
+.dashboard-filter-row, .linked-playback { display: flex; flex-wrap: wrap; align-items: end; gap: 10px 16px; }
 .dashboard-filters { width: 100%; min-width: 0; }
 .dashboard-filter-controls { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 12px; }
 .dashboard-filter-field { display: flex; flex-direction: column; gap: 5px; min-width: 0; }
@@ -94,9 +92,6 @@ h1 { font-size: 26px; line-height: 1.1; font-weight: 600; margin: 0; }
   .dashboard-filter-popover { min-width: 0; }
   .dashboard-month-buttons button { min-height: 40px; }
 }
-.rail-map-filters { width: 100%; }
-.rail-map-filters > label { display: flex; flex: 0 1 230px; min-width: 170px; flex-direction: column; gap: 4px; font-size: 11px; color: var(--muted); }
-.rail-map-filters select { height: 32px; padding: 4px 8px; border: 1px solid var(--line); border-radius: 4px; background: var(--paper); font-size: 12px; color: var(--ink); }
 .linked-playback { align-items: end; width: 100%; padding-top: 14px; margin-top: 4px; border-top: 1px solid var(--line); gap: 10px; }
 .playback-speed-field { width: 120px; }
 .linked-playback > button { height: 38px; min-width: 82px; padding: 4px 12px; border: 1px solid var(--line); border-radius: 5px; background: var(--paper); font-size: 12px; }
@@ -173,6 +168,7 @@ summary { cursor: pointer; }
 .rail-detail-metrics dt { font-size: 11px; color: var(--muted); }
 .rail-detail-metrics dd { font-size: 13px; margin: 4px 0 0; overflow-wrap: anywhere; }
 .station-panel > p, .station-panel h3 { font-size: 12px; }
+.station-panel h3.rail-hour-scope { margin-top: 16px; margin-bottom: 8px; }
 .rail-cell-stations { margin: 0; padding: 0; list-style: none; }
 .rail-cell-stations button, .rail-parent-cell { padding: 5px 0; border: 0; background: transparent; font-size: 12px; text-align: left; text-decoration: underline; }
 .rail-map-legend { flex: none; padding-top: 10px; font-size: 10px; color: var(--muted); }
@@ -214,8 +210,6 @@ summary { cursor: pointer; }
 .delay-clock-hour[aria-checked="true"] .delay-clock-hour-label { fill: var(--ink); font-weight: 600; }
 .delay-clock-point { stroke: #333; stroke-width: 1; pointer-events: none; }
 .delay-clock-point.selected { stroke-width: 2; }
-.delay-clock-center-hour { fill: var(--muted); font: 13px var(--mono); }
-.delay-clock-center-value { fill: var(--average-color); font-size: 20px; font-weight: 600; }
 .delay-clock-selected-hour { font: 11px var(--mono); color: var(--muted); }
 .delay-clock-readout { display: flex; flex-direction: column; gap: 4px; margin-top: 8px; font-size: 11px; color: var(--muted); }
 .delay-clock-readout strong { font-size: 26px; font-weight: 600; color: var(--average-color); }
@@ -238,8 +232,6 @@ summary { cursor: pointer; }
   .app-shell { padding-inline: 12px; }
   .brand-name { font-size: 10px; }
   .dashboard-toolbar { flex: none; padding: 12px; }
-  .dashboard-map-filters { flex-basis: 100%; }
-  .rail-map-filters > label { flex: 1; min-width: 120px; }
   .dashboard-context > p { font-size: 10px; }
   .station-map-dashboard { display: flex; flex-direction: column; }
   .linked-map-view { flex: none; height: 520px; }

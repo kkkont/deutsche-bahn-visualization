@@ -1,14 +1,10 @@
 import { useId, useState } from 'react'
-import { scaleLinear } from 'd3'
 import { useTranslation } from 'react-i18next'
 import type { ServiceReliability as ReliabilityData, ReliabilityTotal } from '../data/serviceReliability'
 import type { ServiceCategory, ServiceGroup } from '../data/serviceGroups'
-import { DELAY_COLORS } from '../data/delayColors'
+import { reliabilityColor } from '../data/delayColors'
 
-// Same palette as delay minutes, with a separate fixed 0–100% domain and legend.
-const frequencyColor = scaleLinear<string>()
-  .domain(DELAY_COLORS.map((_, index) => index * 100 / (DELAY_COLORS.length - 1)))
-  .range(DELAY_COLORS).clamp(true)
+import { hourRange, numberFormatter } from '../data/formatting'
 
 export function ServiceReliability({ data, scopeLabel, periodLabel, hour, selectedCategory, hasFilter, compareAllGroups, onCompare, onGroup, onClear }: {
   data: ReliabilityData; scopeLabel: string; periodLabel: string; hour: number;
@@ -21,15 +17,14 @@ export function ServiceReliability({ data, scopeLabel, periodLabel, hour, select
   const [hovered, setHovered] = useState<ServiceGroup | null>(null)
   const [focused, setFocused] = useState<ServiceGroup | null>(null)
   const inspected = data.groups.find((group) => group.id === (hovered ?? focused))
-  const percent = new Intl.NumberFormat(i18n.resolvedLanguage, { maximumFractionDigits: 1 })
-  const count = new Intl.NumberFormat(i18n.resolvedLanguage, { maximumFractionDigits: 0 })
+  const percent = numberFormatter(i18n.resolvedLanguage)
+  const count = numberFormatter(i18n.resolvedLanguage, 0)
   const rate = (total: ReliabilityTotal) => total.percent === null ? t('clockNoData') : `${percent.format(total.percent)}%`
   const detail = (total: ReliabilityTotal) => total.measured
     ? t('reliabilityCounts', { delayed: count.format(total.delayed), measured: count.format(total.measured) })
     : t('clockNoData')
   const context = `${scopeLabel} · ${periodLabel}`
-  const labelHour = (value: number) => `${String(value).padStart(2, '0')}:00`
-  const range = `${labelHour(hour)}–${labelHour((hour + 1) % 24)}`
+  const range = hourRange(hour)
   return <section className="service-reliability" aria-labelledby={titleId}>
     <header className="reliability-heading"><h2 id={titleId}>{t('reliabilityTitle')}</h2>
       <label className="reliability-compare" title={t(hasFilter ? 'reliabilityComparisonNote' : 'reliabilityAlreadyAll')}><input type="checkbox" checked={compareAllGroups} disabled={!hasFilter}
@@ -58,7 +53,7 @@ export function ServiceReliability({ data, scopeLabel, periodLabel, hour, select
             {[0, 25, 50, 75, 100].map((tick) => <i key={tick} className="reliability-grid" style={{ left: `${tick}%` }} />)}
             {local !== null && reference !== null && <i className="reliability-connector" style={{ left: `${Math.min(local, reference)}%`, width: `${Math.abs(local - reference)}%` }} />}
             {reference !== null && <i className="reliability-reference-dot" style={{ left: `${reference}%` }} />}
-            {local !== null && <i className="reliability-local-dot" style={{ left: `${local}%`, backgroundColor: frequencyColor(local) }} />}
+            {local !== null && <i className="reliability-local-dot" style={{ left: `${local}%`, backgroundColor: reliabilityColor(local) }} />}
           </span>
           <span className="reliability-value">{local === null ? '—' : rate(group.local)}</span>
         </button>

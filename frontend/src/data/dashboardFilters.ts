@@ -55,8 +55,8 @@ export function filterDashboard(dataset: Dataset, locations: StationLocations, s
   }
 }
 
-export function formatMonths(months: string[], locale: string) {
-  const format = new Intl.DateTimeFormat(locale, { month: 'short', year: 'numeric', timeZone: 'UTC' })
+export function formatMonths(months: string[], locale: string, includeYears = false) {
+  const format = new Intl.DateTimeFormat(locale, { month: 'short', ...(includeYears ? { year: 'numeric' as const } : {}), timeZone: 'UTC' })
   const sorted = [...months].sort()
   const groups: string[][] = []
   for (const month of sorted) {
