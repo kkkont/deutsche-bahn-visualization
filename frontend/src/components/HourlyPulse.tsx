@@ -1,11 +1,14 @@
 import { useEffect, useId, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
+import { ChartHeader } from './ChartHeader'
+import { DelayLegend } from './DelayLegend'
 import { line, scaleLinear } from 'd3'
 import { useTranslation } from 'react-i18next'
 import { delayColor } from '../data/delayColors'
 import { hourLabel, hourRange, numberFormatter } from '../data/formatting'
 import type { ClockHour } from '../data/linkedHourly'
 
-export function HourlyPulse({ hours, hour, playing, onHour, scopeLabel, approximate = false }: { scopeLabel: string; approximate?: boolean; hours: ClockHour[]; hour: number; playing: boolean; onHour: (hour: number) => void }) {
+export function HourlyPulse({ hours, hour, playing, onHour, scopeLabel, controls, approximate = false }: { controls?: ReactNode; scopeLabel: string; approximate?: boolean; hours: ClockHour[]; hour: number; playing: boolean; onHour: (hour: number) => void }) {
   const { t, i18n } = useTranslation('charts')
   const titleId = useId()
   const tooltipId = useId()
@@ -34,11 +37,9 @@ export function HourlyPulse({ hours, hour, playing, onHour, scopeLabel, approxim
     onHour(Math.min(23, Math.max(0, Math.floor(x.invert((event.clientX - bounds.left) / bounds.width * width)))))
   }
   return <section ref={container} className="linked-pulse" aria-labelledby={titleId}>
-    <header className="pulse-heading"><h2 id={titleId}>{t('pulseTitle')}</h2>
-      <details className="chart-help"><summary>{t('chartHelp')}</summary><div>
-        <p>{t('pulseHint')}</p><p>{t('pulseKeyboard')}</p>
-      </div></details>
-    </header><p className="sr-only">{scopeLabel}</p><p className="pulse-hint">{t('pulseHintShort')}</p>
+    <ChartHeader titleId={titleId} title={t('pulseTitle')} hint={t('pulseHintShort')}
+      controls={controls} help={<><p>{t('pulseHint')}</p><p>{t('pulseKeyboard')}</p></>} />
+    <p className="sr-only">{scopeLabel}</p><DelayLegend showMean />
     {inspected && <div className="pulse-tooltip" id={tooltipId} role="tooltip" style={{
       left: `${16 + Math.max(80, Math.min(width - 80, x(inspected.hour + 0.5)))}px`,
     }}>

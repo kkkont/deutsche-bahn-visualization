@@ -1,4 +1,7 @@
 import { useId, useRef } from 'react'
+import type { ReactNode } from 'react'
+import { ChartHeader } from './ChartHeader'
+import { DelayLegend } from './DelayLegend'
 import { arc, lineRadial, scaleLinear } from 'd3'
 import { useTranslation } from 'react-i18next'
 
@@ -9,7 +12,8 @@ import { formatMonths } from '../data/dashboardFilters'
 import { hourLabel, hourRange, numberFormatter } from '../data/formatting'
 const hourAngle = (hour: number) => hour * Math.PI / 12
 
-export function DelayClock({ data, selectedHour, onHour, scopeLabel, playing, approximate }: {
+export function DelayClock({ data, selectedHour, onHour, scopeLabel, playing, approximate, controls }: {
+  controls?: ReactNode;
   data: ClockData; selectedHour: number; onHour: (hour: number) => void; scopeLabel: string; playing: boolean; approximate: boolean;
 }) {
   const { t, i18n } = useTranslation('charts')
@@ -56,12 +60,10 @@ export function DelayClock({ data, selectedHour, onHour, scopeLabel, playing, ap
 
   return (
     <section className="delay-clock-section" aria-labelledby={titleId}>
-      <header className="delay-clock-heading">
-        <div>
-          <h2 id={titleId}>{t('clockTitle')}</h2>
-        </div>
-        <span className="sr-only">{scopeLabel}</span>
-      </header>
+      <ChartHeader titleId={titleId} title={t('clockTitle')} hint={t('clockHintShort')} controls={controls}
+        help={<><p>{t('clockInteract')}</p><p>{t('clockKeyboard')}</p>
+          <p>{periodLabel} · {data.timezone}</p>{approximate && <p>{t('approximateHourly')}</p>}</>} />
+      <span className="sr-only">{scopeLabel}</span><DelayLegend />
         <div className="delay-clock-layout">
           <svg ref={svgRef} className="delay-clock-chart" viewBox="0 0 300 300"
             role="radiogroup" aria-labelledby={titleId}>
@@ -138,11 +140,7 @@ export function DelayClock({ data, selectedHour, onHour, scopeLabel, playing, ap
               <span>{t('clockObservationCount', { count: selected?.delayObservations ?? 0,
                 value: count.format(selected?.delayObservations ?? 0) })}</span>
             </div>
-            <details className="clock-metadata"><summary>{t('profileDetails')}</summary>
-              <p>{t('clockInteract')}</p><p>{t('clockKeyboard')}</p>
-              <p>{periodLabel} · {data.timezone}</p>
-              {approximate && <p>{t('approximateHourly')}</p>}
-            </details>
+
           </div>
         </div>
     </section>

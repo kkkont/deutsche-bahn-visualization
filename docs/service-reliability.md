@@ -59,6 +59,10 @@ train-code mappings are maintained.
 
 ## Colour and visible labels
 
+The visible title is **Delay frequency by train type**. A shared header places
+Help at the top right and the interaction hint below the title. The percentage
+metric and legend precede the plot; see [chart layout rationale](chart-layout.md).
+
 Local circles use Tol YlOrBr on a fixed **0–100%** domain. The colour ramp shares
 the percentage axis; higher percentages are browner. This differs from the map
 legend, which encodes mean delay in **minutes, 0–20+**. The map legend and its

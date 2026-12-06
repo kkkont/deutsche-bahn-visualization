@@ -147,6 +147,17 @@ function App() {
     document.title = t('common:pageTitle')
   }, [i18n.resolvedLanguage, t])
 
+  const chartViewControls = (
+    <div className="chart-view-switch" role="group" aria-label={chartText('chartView')}>
+      <button type="button" aria-label={chartText('lineView')} aria-pressed={chartView === 'line'} onClick={() => setChartView('line')}>
+        {chartText('lineViewShort')}
+      </button>
+      <button type="button" aria-label={chartText('clockView')} aria-pressed={chartView === 'clock'} onClick={() => setChartView('clock')}>
+        {chartText('clockViewShort')}
+      </button>
+    </div>
+  )
+
   const changeLanguage = () => {
     const next = i18n.resolvedLanguage?.startsWith('de') ? 'en' : 'de'
     localStorage.setItem('language', next)
@@ -195,17 +206,9 @@ function App() {
               onScopeChange={changeScope} selectionReset={selectionReset} stationId={stationId} onStationChange={setStationId} />
           </section>
           <section className="linked-chart-panel" aria-label={chartText('hourlyViews')}>
-            <div className="chart-view-switch" role="group" aria-label={chartText('chartView')}>
-              <button type="button" aria-pressed={chartView === 'line'} onClick={() => setChartView('line')}>
-                {chartText('lineView')}
-              </button>
-              <button type="button" aria-pressed={chartView === 'clock'} onClick={() => setChartView('clock')}>
-                {chartText('clockView')}
-              </button>
-            </div>
             {chartView === 'line'
-              ? <HourlyPulse approximate={approximate} hours={hours} hour={hour} playing={playing} onHour={chooseHour} scopeLabel={scopeLabel} />
-              : <DelayClock data={clockData} selectedHour={hour} onHour={chooseHour} scopeLabel={scopeLabel} playing={playing} approximate={approximate} />}
+              ? <HourlyPulse controls={chartViewControls} approximate={approximate} hours={hours} hour={hour} playing={playing} onHour={chooseHour} scopeLabel={scopeLabel} />
+              : <DelayClock controls={chartViewControls} data={clockData} selectedHour={hour} onHour={chooseHour} scopeLabel={scopeLabel} playing={playing} approximate={approximate} />}
           </section>
           {reliability && <ServiceReliability data={reliability} scopeLabel={reliabilityScopeLabel}
             periodLabel={model.periodLabel} hour={hour} selectedCategory={serviceCategory} hasFilter={hasServiceFilter}

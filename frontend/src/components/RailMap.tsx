@@ -1,3 +1,5 @@
+import { ChartHeader } from './ChartHeader'
+import { DelayLegend } from './DelayLegend'
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { AttributionControl, Map as MapLibreMap, NavigationControl, Popup, setWorkerUrl } from 'maplibre-gl'
 import type { ExpressionSpecification, GeoJSONSource } from 'maplibre-gl'
@@ -224,18 +226,17 @@ export function RailMap({ data, hourlyStations, hour, approximate, onScopeChange
 
   const closePanel = () => { onStationChange(null); setSelection(null); mapRef.current?.getCanvas().focus() }
   return <>
-    <header className="rail-map-heading"><h2>{t('delayMapTitle')}</h2><span>{hourRange(hour)}</span></header>
-    {data && <div className="rail-drill-scope" role="status">
-      <strong>{t('zoomScope', { side: side / 1000 })}</strong>
-      <details className="rail-map-help"><summary>{t('mapGuidance')}</summary><div>
+    <ChartHeader title={t('delayMapTitle')} hint={t('charts:mapHintShort')}
+      context={`${hourRange(hour)} · ${t('zoomScope', { side: side / 1000 })}`}
+      help={<>
         <p>{t('zoomHint', { regional: BIN_RESOLUTIONS[1].minZoom, local: BIN_RESOLUTIONS[2].minZoom })}</p>
         <p>{t('selectionHint')}</p>
         <p>{t('coverageNote')} {approximate && t('hourlyApproximateNote')}</p>
-        <p>{t('charts:typicalDayNote')}</p>
-        <p>{t('dataPeriod')}: {data.coverageLabel}</p>
+        <p>{t('gridNote', { side: side / 1000, area: count.format(Math.round(HEX_AREA_KM2 * (side / HEX_SIDE_METRES) ** 2)) })}</p>
+        <p>{t('charts:typicalDayNote')}</p><p>{t('dataPeriod')}: {data.coverageLabel}</p>
         <a href={data.source} target="_blank" rel="noreferrer">{t('dataSource')}</a>
-      </div></details>
-    </div>}
+      </>} />
+    <div className="map-legend"><DelayLegend /><span className="legend-key"><i className="rail-station-key" />{t('stationKey')}</span></div>
     <div className={selection ? 'map-workspace has-selection' : 'map-workspace'}>
       <div className="map-frame">
         <div className="rail-map" ref={containerRef} role="region" aria-label={t('delayMapTitle')} />
@@ -270,9 +271,6 @@ export function RailMap({ data, hourlyStations, hour, approximate, onScopeChange
         {station && <button type="button" className="rail-parent-cell" onClick={() => chooseCell(cells.find((item) => item.stations.some((entry) => entry.stationId === station.stationId))!.cellId)}>{t('viewCell')}</button>}
       </aside>}
     </div>
-    {data && <div className="rail-map-legend">
-      <div><strong>{t('legendTitle')}</strong><div className="rail-delay-ramp" /><div className="rail-delay-ticks">{[0, 5, 10, 15, 20].map((tick) => <span key={tick}>{tick}{tick === 20 ? '+' : ''}</span>)}</div></div>
-      <p><span className="rail-station-key" />{t('stationKey')} · {t('gridNote', { side: side / 1000, area: count.format(Math.round(HEX_AREA_KM2 * (side / HEX_SIDE_METRES) ** 2)) })}</p>
-    </div>}
+
   </>
 }

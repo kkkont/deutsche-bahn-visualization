@@ -1,3 +1,4 @@
+import { ChartHeader } from './ChartHeader'
 import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ServiceReliability as ReliabilityData, ReliabilityTotal } from '../data/serviceReliability'
@@ -26,12 +27,22 @@ export function ServiceReliability({ data, scopeLabel, periodLabel, hour, select
   const context = `${scopeLabel} · ${periodLabel}`
   const range = hourRange(hour)
   return <section className="service-reliability" aria-labelledby={titleId}>
-    <header className="reliability-heading"><h2 id={titleId}>{t('reliabilityTitle')}</h2>
-      <label className="reliability-compare" title={t(hasFilter ? 'reliabilityComparisonNote' : 'reliabilityAlreadyAll')}><input type="checkbox" checked={compareAllGroups} disabled={!hasFilter}
-        onChange={(event) => onCompare(event.target.checked)} />{t('reliabilityCompareAll')}</label>
-    </header>
+    <ChartHeader titleId={titleId} title={t('reliabilityTitle')} hint={t('reliabilityClick')}
+      context={range} controls={<>
+        <label className="reliability-compare" title={t(hasFilter ? 'reliabilityComparisonNote' : 'reliabilityAlreadyAll')}>
+          <input type="checkbox" checked={compareAllGroups} disabled={!hasFilter}
+            onChange={(event) => onCompare(event.target.checked)} />{t('reliabilityCompareAll')}
+        </label>
+        {hasFilter && <button className="chart-clear" type="button" onClick={onClear}>{t('filterAllServices')}</button>}
+      </>}
+      help={<>
+        <p>{t('reliabilityHint')}</p><p>{t('reliabilityTiming')}</p><p>{t('reliabilityContext')}</p><p>{t('reliabilityColorMeaning')}</p>
+        {data.outsideFilter && <p>{t('reliabilityOutsideFilter')}</p>}
+        {!data.unavailable && <p>{t('reliabilityCoverage', { range, bus: count.format(data.outside.busReplacement), unknown: count.format(data.outside.unclassified), total: count.format(data.outside.observations) })}</p>}
+        <p>{t('reliabilityMissing')}</p>
+      </>} />
     <p className="sr-only">{context}</p>
-    <div className="reliability-legend"><span><i className="reliability-local-key" />{t('reliabilityScope')}</span><span><i className="reliability-reference-key" />{t('reliabilityReference')}</span><span>{t('reliabilityPlaybackNote', { range })}</span></div>
+    <div className="reliability-legend chart-legend"><p className="legend-metric">{t('reliabilityMetric')}</p><span><i className="reliability-local-key" />{t('reliabilityScope')}</span><span><i className="reliability-reference-key" />{t('reliabilityReference')}</span><div className="frequency-legend-scale delay-legend-scale" aria-label={t('reliabilityMetric')}><i /><div>{[0, 50, 100].map((value) => <span key={value}>{value}%</span>)}</div></div><span className="sr-only">{t('reliabilityPlaybackNote', { range })}</span></div>
     {data.groups.length ? <>
     <div className="reliability-rows" aria-describedby={axisId}>
       {data.groups.map((group) => {
@@ -63,19 +74,11 @@ export function ServiceReliability({ data, scopeLabel, periodLabel, hour, select
       })}</p>}
     </div>
     <div className="reliability-axis" aria-hidden="true"><span />
-      <div><i className="reliability-color-ramp" />{[0, 25, 50, 75, 100].map((tick) => <span key={tick} style={{ left: `${tick}%` }}>{tick}</span>)}</div><span />
+      <div>{[0, 25, 50, 75, 100].map((tick) => <span key={tick} style={{ left: `${tick}%` }}>{tick}</span>)}</div><span />
     </div>
-    <p className="reliability-axis-label" id={axisId}>{t('reliabilityAxis')}</p>
+    <p className="sr-only" id={axisId}>{t('reliabilityAxis')}</p>
     </> : <p className="reliability-empty" role="status">{t(data.unavailable ? 'reliabilityUnavailable' : 'reliabilityEmpty')}</p>}
-    <footer className="reliability-footer">
-      <details className="reliability-method"><summary>{t('reliabilityMethod')}</summary><div>
-        <p>{t('reliabilityHint')}</p><p>{t('reliabilityTiming')}</p><p>{t('reliabilityContext')}</p><p>{t('reliabilityColorMeaning')}</p>
-        {data.outsideFilter && <p>{t('reliabilityOutsideFilter')}</p>}
-        {!data.unavailable && <p>{t('reliabilityCoverage', { range, bus: count.format(data.outside.busReplacement), unknown: count.format(data.outside.unclassified), total: count.format(data.outside.observations) })}</p>}
-        <p>{t('reliabilityMissing')}</p>
-      </div></details>
-      {hasFilter ? <button type="button" onClick={onClear}>{t('filterAllServices')}</button> : <span>{t('reliabilityClick')}</span>}
-    </footer>
+
     {inspected && <div className="reliability-tooltip" id={tooltipId} role="tooltip">
       <strong>{t(`serviceGroups.${inspected.id}`)}</strong>
       <p>{t('reliabilityScope')}: {rate(inspected.local)}<br />{detail(inspected.local)}</p>
