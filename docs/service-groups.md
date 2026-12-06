@@ -1,8 +1,8 @@
 # Shared service groups
 
 `frontend/src/data/serviceGroups.ts` is the single taxonomy for filters and the
-future reliability chart. Filters use `servicesInCategory`; chart rows should use
-the ordered `SERVICE_GROUPS` and the same `classifyService`. This change adds no plot.
+reliability chart. Filters use `servicesInCategory`; chart rows use
+the ordered `SERVICE_GROUPS` and the same `classifyService`. See [reliability metric and linking](service-reliability.md).
 
 ## The eight rail groups
 
@@ -25,7 +25,7 @@ services are not counted again under IC/EC.
 
 **Bus/replacement transport** and **Unclassified** remain separate, searchable,
 selectable categories. The existing **All services** dashboard view still includes
-them. The future chart must disclose them separately from its eight rail groups.
+them. The chart discloses them separately from its eight rail groups.
 Numeric codes, missing labels and ambiguous names remain unclassified: SBB alone
 does not establish regional service, D does not establish a night service, and SBH
 is not S-Bahn merely because it starts with S.
@@ -36,10 +36,9 @@ stripping. Source labels are unchanged. Each label gets exactly one category;
 unseen labels default to Unclassified rather than being dropped.
 
 Records with observations but no measured delay remain in the picker. Missing
-measurements mean no delay estimate, not zero delay. Future chart percentages must
-pool counts rather than averaging station percentages. The current export has
-rounded delay-frequency/cancellation percentages, so pooled rates remain approximate
-until exact counts are exported.
+measurements mean no delay estimate, not zero delay. Reliability percentages pool exact delayed-stop and measured-stop counts rather
+than averaging station percentages. Older exports without delayed-stop counts use
+a flagged approximation. Cancellation percentages remain rounded in the export.
 
 ## Filters and linking
 

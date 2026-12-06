@@ -1,6 +1,6 @@
 {
   "period": "2025-11/2026-10",
-  "datasetGeneratedAt": "2026-12-06T17:56:31.129876+00:00",
+  "datasetGeneratedAt": "2026-12-06T18:09:53.915536+00:00",
   "source": "https://huggingface.co/datasets/piebro/deutsche-bahn-data",
   "mappedStations": 2570,
   "rawServiceLabels": 229,

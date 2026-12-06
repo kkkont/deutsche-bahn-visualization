@@ -66,6 +66,7 @@ def build_outputs(
         "totalDelayMinutes": row["delay_sum"] or 0,
         "averageDelayMinutes": _ratio(row["delay_sum"], row["delay_count"]) or 0,
         "delayedOverFivePercent": _ratio(row["over_five_count"], row["delay_count"], 100) or 0,
+        "delayedOverFiveCount": row["over_five_count"] or 0,
         "cancelledPercent": _ratio(row["cancelled_count"] or 0, row["observations"], 100) or 0,
     } for row in station_types.iter_rows(named=True)]
 

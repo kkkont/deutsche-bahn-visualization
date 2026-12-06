@@ -1,4 +1,4 @@
-/** Shared service taxonomy for dashboard filters and the forthcoming reliability chart.
+/** Shared service taxonomy for dashboard filters and the reliability chart.
  * Exact aliases only: unfamiliar labels must remain visible as unclassified.
  * See docs/service-groups.md for scope, evidence and the dataset audit.
  */

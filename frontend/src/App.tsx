@@ -5,6 +5,8 @@ import { DelayClock } from './components/DelayClock'
 import { PlaybackControls } from './components/PlaybackControls'
 import { HourlyPulse } from './components/HourlyPulse'
 import { DashboardFilters } from './components/DashboardFilters'
+import { ServiceReliability } from './components/ServiceReliability'
+import { summarizeServiceReliability } from './data/serviceReliability'
 import { prepareRailMap } from './data/railMapData'
 import type { StationLocations } from './data/railMapData'
 import type { Dataset } from './data/types'
@@ -22,6 +24,7 @@ function App() {
   const [hour, setHour] = useState(12)
   const [playing, setPlaying] = useState(false)
   const [chartView, setChartView] = useState<'line' | 'clock'>('line')
+  const [compareAllGroups, setCompareAllGroups] = useState(false)
   const [speed, setSpeed] = useState(1)
   const [scope, setScope] = useState<MapScope>({ stationIds: [], name: null })
   const [stationId, setStationId] = useState<string | null>(null)
@@ -115,11 +118,19 @@ function App() {
   const clockData = useMemo(() => filtered ? { period: filtered.dataset.period, months: filtered.dataset.months,
     source: filtered.dataset.source, timezone: 'Europe/Berlin', hours } : null, [filtered, hours])
   const approximate = filtered ? hourlyIsApproximate(filtered.dataset) : false
+  const reliability = useMemo(() => loaded && periodData ? summarizeServiceReliability(periodData.stations,
+    loaded.locations.features.map((feature) => feature.properties.id),
+    stationId ? [stationId] : scope.name ? scope.stationIds : null,
+    hasServiceFilter ? activeServices : null, compareAllGroups) : null,
+  [loaded, periodData, stationId, scope, hasServiceFilter, activeServices, compareAllGroups])
   const changeScope = useCallback((next: MapScope) => setScope(next), [])
   const chooseHour = useCallback((next: number) => { setPlaying(false); setHour(next) }, [])
   const togglePlaying = useCallback(() => setPlaying((value) => !value), [])
   const playback = { playing, speed, onPlaying: togglePlaying, onSpeed: setSpeed }
   const scopeLabel = [scope.name ? `${scope.name} · ${chartText('mappedCount', { count: scope.stationIds.length })}` : chartText('mappedNetwork', { count: model?.stations.length ?? 0 }), weekdayLabel].filter(Boolean).join(' · ')
+  const reliabilityScopeLabel = scope.name
+    ? `${scope.name} · ${chartText('mappedCount', { count: scope.stationIds.length })}`
+    : chartText('reliabilityNetworkScope')
   useEffect(() => {
     if (!playing) return
     const timer = window.setInterval(() => setHour((value) => (value + 1) % 24), 1000 / speed)
@@ -191,6 +202,11 @@ function App() {
               ? <HourlyPulse approximate={approximate} hours={hours} hour={hour} playing={playing} onHour={chooseHour} scopeLabel={scopeLabel} />
               : <DelayClock data={clockData} selectedHour={hour} onHour={chooseHour} scopeLabel={scopeLabel} playing={playing} approximate={approximate} />}
           </section>
+          {reliability && <ServiceReliability data={reliability} scopeLabel={reliabilityScopeLabel}
+            periodLabel={model.periodLabel} selectedCategory={serviceCategory} hasFilter={hasServiceFilter}
+            compareAllGroups={compareAllGroups} onCompare={setCompareAllGroups}
+            onGroup={(category) => { setServiceCategory(category); setServices([]) }}
+            onClear={() => { setServiceCategory(null); setServices([]) }} />}
         </section>
       </>}
     </main>

@@ -13,6 +13,7 @@ export interface StationMetric extends StationLocation {
   totalDelayMinutes?: number
   averageDelayMinutes: number
   delayedOverFivePercent: number
+  delayedOverFiveCount?: number
   cancelledPercent: number
 }
 

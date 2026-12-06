@@ -1,0 +1,79 @@
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import { summarizeServiceReliability } from '../src/data/serviceReliability.ts'
+import type { StationMetric } from '../src/data/types.ts'
+
+const row = (stationId: string, type: string, measured: number, delayed: number): StationMetric => ({
+  stationId, stationName: stationId, latitude: 52, longitude: 10, evas: [stationId], trainTypes: [type],
+  observations: measured, delayObservations: measured, delayedOverFiveCount: delayed,
+  averageDelayMinutes: 0, delayedOverFivePercent: 99, cancelledPercent: 0,
+})
+
+test('scope and network pool exact delayed-stop counts across aliases and months, not percentages', () => {
+  const rows = [row('a', 'ICE', 1, 1), row('a', 'ice', 9, 0), row('b', 'ICE', 90, 0), row('unmapped', 'ICE', 1, 1)]
+  const { groups } = summarizeServiceReliability(rows, ['a', 'b'], ['a'], null)
+  assert.equal(groups.length, 8)
+  assert.equal(groups[0].local.percent, 10)
+  assert.equal(groups[0].reference.percent, 1)
+  assert.equal(groups[0].local.measured, 10)
+  assert.equal(groups[0].reference.measured, 100)
+  assert.equal(groups[0].local.approximate, false)
+  assert.deepEqual(groups[0].local.codes, ['ICE', 'ice'])
+  const network = summarizeServiceReliability(rows, ['a', 'b'], null, null)
+  assert.deepEqual(network.groups[0].local, network.groups[0].reference)
+})
+
+test('measured zero differs from missing data; empty scope never falls back to the network', () => {
+  const rows = [row('a', 'S', 3, 0), row('a', 'NJ', 0, 0), row('b', 'ICE', 10, 4)]
+  const result = summarizeServiceReliability(rows, ['a', 'b'], ['a'], null)
+  assert.equal(result.groups.find((g) => g.id === 'suburban')!.local.percent, 0)
+  assert.equal(result.groups.find((g) => g.id === 'night')!.local.percent, null)
+  assert.equal(result.groups[0].local.percent, null)
+  assert.equal(result.groups[0].reference.percent, 40)
+  assert.equal(summarizeServiceReliability(rows, ['a', 'b'], [], null).groups[0].local.percent, null)
+})
+
+test('service filters show only matching groups; explicit comparison preserves weighted raw-code filtering', () => {
+  const rows = [row('a', 'ICE', 2, 1), row('a', 'ice', 8, 0), row('a', 'RE', 20, 5), row('b', 'ICE', 8, 0)]
+  const before = structuredClone(rows)
+  const result = summarizeServiceReliability(rows, ['a', 'b'], ['a'], ['ICE'])
+  assert.equal(result.groups[0].local.percent, 50)
+  assert.equal(result.groups[0].reference.percent, 10)
+  assert.deepEqual(result.groups.map((g) => g.id), ['ice'])
+  const comparison = summarizeServiceReliability(rows, ['a', 'b'], ['a'], ['ICE'], true)
+  assert.equal(comparison.groups.length, 8)
+  assert.equal(comparison.groups[0].local.percent, 50)
+  assert.equal(comparison.groups[0].reference.percent, 10)
+  assert.equal(comparison.groups.find((g) => g.id === 'regionalExpress')!.local.percent, 25)
+  assert.deepEqual(summarizeServiceReliability(rows, ['a', 'b'], ['a'], ['ICE', 'RE']).groups.map(g => g.id), ['ice', 'regionalExpress'])
+  assert.deepEqual(result.activeGroups, ['ice'])
+  assert.deepEqual(rows, before)
+})
+
+test('bus and unknown records are disclosed outside the eight groups, including missing measurements', () => {
+  const missing = { ...row('a', 'Other', 0, 0), observations: 30 }
+  const rows = [row('a', 'Bus', 10, 4), missing, row('a', 'RE', 20, 5), row('b', 'Bus', 100, 0)]
+  const result = summarizeServiceReliability(rows, ['a', 'b'], ['a'], ['Bus'])
+  assert.deepEqual(result.outside, { busReplacement: 10, unclassified: 30, observations: 60 })
+  assert.equal(result.outsideFilter, true)
+  assert.deepEqual(result.activeGroups, [])
+  assert.equal(result.groups.length, 0)
+  const comparison = summarizeServiceReliability(rows, ['a', 'b'], ['a'], ['Bus'], true)
+  assert.equal(comparison.groups.length, 8)
+  assert.equal(comparison.groups.reduce((n, g) => n + g.local.measured, 0), 20)
+  assert.equal(summarizeServiceReliability(rows, ['a', 'b'], ['a'], []).groups.length, 0)
+  assert.equal(summarizeServiceReliability(rows, ['a', 'b'], ['a'], []).outsideFilter, true,
+    'a filter with no codes available in this period must explicitly label the rail context')
+})
+
+test('older exports estimate weighted numerators and clearly flag approximation', () => {
+  const legacy = row('a', 'ICE', 10, 0)
+  delete legacy.delayedOverFiveCount
+  legacy.delayedOverFivePercent = 20
+  const result = summarizeServiceReliability([legacy, row('b', 'ICE', 90, 0)], ['a', 'b'], ['a'], null)
+  assert.equal(result.groups[0].local.percent, 20)
+  assert.equal(result.groups[0].reference.percent, 2)
+  assert.equal(result.groups[0].local.approximate, true)
+  assert.equal(result.groups[0].reference.approximate, true)
+  assert.throws(() => summarizeServiceReliability([{ ...legacy, trainTypes: ['ICE', 'IC'] }], ['a'], null, null))
+})

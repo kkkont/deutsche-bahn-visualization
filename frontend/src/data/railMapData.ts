@@ -41,7 +41,8 @@ export function prepareRailMap(dataset: Dataset, locations: StationLocations) {
     // Older committed exports contain rounded means; new pipeline builds supply exact sums.
     station.totalDelayMinutes += row.totalDelayMinutes ?? row.averageDelayMinutes * row.delayObservations
     approximate ||= row.totalDelayMinutes === undefined
-    overFive.set(row.stationId, (overFive.get(row.stationId) ?? 0) + row.delayedOverFivePercent / 100 * row.delayObservations)
+    overFive.set(row.stationId, (overFive.get(row.stationId) ?? 0)
+      + (row.delayedOverFiveCount ?? row.delayedOverFivePercent / 100 * row.delayObservations))
   }
   for (const station of stations) {
     station.trainTypes = [...new Set(station.trainTypes)].sort()

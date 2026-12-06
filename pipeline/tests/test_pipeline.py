@@ -61,6 +61,7 @@ def test_summarizes_station_and_hour(stations):
     assert station["averageDelayMinutes"] == 7
     assert station["totalDelayMinutes"] == 14
     assert station["delayedOverFivePercent"] == 50
+    assert station["delayedOverFiveCount"] == station["delayObservations"] / 2
     assert station["cancelledPercent"] == 50
     assert [point["hour"] for point in result["hourly"]] == [8, 9]
     assert [point["delayObservations"] for point in result["hourly"]] == [1, 1]
