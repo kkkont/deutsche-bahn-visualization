@@ -293,3 +293,22 @@ def test_setup_upgrades_legacy_hourly_caches(tmp_path, monkeypatch, filename):
     assert hourly_cache_current(cache)
     assert json.loads((out / "demo.json").read_text())["hourly"][0]["delayedOverFiveCount"] == 1
     assert json.loads((out / "weekdays" / "2024-07" / "1.json").read_text())["hourly"][0]["delayedOverFiveCount"] == 1
+
+
+def test_weekday_rollup_preserves_monthly_sums_counts_and_unknown_time_handling():
+    from polars.testing import assert_frame_equal
+
+    frame = pl.concat([
+        rows("08011160", [-2, 0, 5, 6, None], [datetime(2024, 7, day, 8) for day in range(1, 6)],
+             departure_cancelled=[False, True, False, False, False]),
+        rows("8011160", [12, 1], [datetime(2024, 7, 6, 9), datetime(2024, 7, 7, 9)], train_type="RE"),
+    ])
+    monthly, weekdays = summarize_month(frame.lazy()), summarize_weekdays(frame.lazy())
+    for name in monthly:
+        keys = ["eva", "train_type"] + (["hour"] if name == "station_hour" else [])
+        rolled_up = weekdays[name].drop("weekday").group_by(keys).sum().select(monthly[name].columns)
+        assert_frame_equal(monthly[name].sort(keys), rolled_up.sort(keys))
+    # Month totals retain unknown timestamps; weekday summaries cannot assign them.
+    unknown = rows("8011160", [7], [None]).with_columns(pl.col("time").cast(pl.Datetime))
+    assert summarize_month(unknown.lazy())["station_type"]["observations"].sum() == 1
+    assert summarize_weekdays(unknown.lazy())["station_type"].is_empty()

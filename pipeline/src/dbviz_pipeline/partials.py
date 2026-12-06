@@ -29,59 +29,41 @@ def normalize_eva(column: pl.Expr) -> pl.Expr:
     return column.cast(pl.Utf8).str.strip_chars_start("0")
 
 
-def summarize_month(frame: pl.LazyFrame) -> Dict[str, pl.DataFrame]:
+def _summarize(frame: pl.LazyFrame, *, weekdays: bool = False) -> Dict[str, pl.DataFrame]:
     missing = set(REQUIRED_COLUMNS) - set(frame.collect_schema().names())
     if missing:
         raise ValueError(f"Source data is missing expected columns: {', '.join(sorted(missing))}")
-
-    prepared = frame.select(
+    columns = [
         normalize_eva(pl.col("eva")).alias("eva"),
         pl.col("train_type").fill_null("Other"),
         pl.col("delay_in_min").cast(pl.Float64).alias("delay"),
         (pl.col("arrival_is_canceled") | pl.col("departure_is_canceled")).alias("cancelled"),
         pl.col("time").dt.hour().alias("hour"),
-    )
-    delay = [pl.col("delay").count().alias("delay_count"), pl.col("delay").sum().alias("delay_sum")]
+    ]
+    if weekdays:
+        columns.append(pl.col("time").dt.weekday().alias("weekday"))
+    prepared = frame.select(columns)
+    if weekdays:
+        prepared = prepared.filter(pl.col("weekday").is_not_null())
+    common = [pl.len().alias("observations"),
+              pl.col("delay").count().alias("delay_count"),
+              pl.col("delay").sum().alias("delay_sum"),
+              (pl.col("delay") > 5).sum().alias("over_five_count")]
+    extra = ["weekday"] if weekdays else []
     queries = [
-        prepared.group_by("eva", "train_type").agg(
-            pl.len().alias("observations"),
-            *delay,
-            (pl.col("delay") > 5).sum().alias("over_five_count"),
-            pl.col("cancelled").sum().alias("cancelled_count"),
-        ),
-        prepared.group_by("eva", "train_type", "hour").agg(
-            pl.len().alias("observations"), *delay,
-            (pl.col("delay") > 5).sum().alias("over_five_count"),
-        ),
+        prepared.group_by("eva", "train_type", *extra).agg(
+            *common, pl.col("cancelled").sum().alias("cancelled_count")),
+        prepared.group_by("eva", "train_type", "hour", *extra).agg(*common),
     ]
     return dict(zip(TABLES, pl.collect_all(queries)))
+
+
+def summarize_month(frame: pl.LazyFrame) -> Dict[str, pl.DataFrame]:
+    return _summarize(frame)
 
 
 def summarize_weekdays(frame: pl.LazyFrame) -> Dict[str, pl.DataFrame]:
-    missing = set(REQUIRED_COLUMNS) - set(frame.collect_schema().names())
-    if missing:
-        raise ValueError(f"Source data is missing expected columns: {', '.join(sorted(missing))}")
-    prepared = frame.select(
-        normalize_eva(pl.col("eva")).alias("eva"),
-        pl.col("train_type").fill_null("Other"),
-        pl.col("delay_in_min").cast(pl.Float64).alias("delay"),
-        (pl.col("arrival_is_canceled") | pl.col("departure_is_canceled")).alias("cancelled"),
-        pl.col("time").dt.hour().alias("hour"),
-        pl.col("time").dt.weekday().alias("weekday"),
-    ).filter(pl.col("weekday").is_not_null())
-    delay = [pl.col("delay").count().alias("delay_count"), pl.col("delay").sum().alias("delay_sum")]
-    queries = [
-        prepared.group_by("eva", "train_type", "weekday").agg(
-            pl.len().alias("observations"), *delay,
-            (pl.col("delay") > 5).sum().alias("over_five_count"),
-            pl.col("cancelled").sum().alias("cancelled_count"),
-        ),
-        prepared.group_by("eva", "train_type", "hour", "weekday").agg(
-            pl.len().alias("observations"), *delay,
-            (pl.col("delay") > 5).sum().alias("over_five_count"),
-        ),
-    ]
-    return dict(zip(TABLES, pl.collect_all(queries)))
+    return _summarize(frame, weekdays=True)
 
 
 def write_month(processed_dir: Path, month: str, tables: Dict[str, pl.DataFrame], source: dict) -> Path:

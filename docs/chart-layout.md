@@ -36,3 +36,11 @@ selectors. At narrower widths the cards stack earlier to protect label space.
 
 Filter groups share a 24 px horizontal gap. The Play day / Speed controls form
 one group and use the same smaller 6 px internal gap as the calendar options.
+
+The station-marker key is shown only when the current zoom resolution displays
+blue station markers (zoom 6.5 and above). Overview selection outlines are not
+blue station markers. Selection has one owner in `App`: a station ID or a bin ID
+and its original resolution. `resolveMapSelection` derives the active membership
+for every linked view. Filtered-out selections are discarded before child views
+render, without synchronization effects or map-to-page scope feedback. Camera
+zoom remains local to the map and cannot replace the selected bin's resolution.

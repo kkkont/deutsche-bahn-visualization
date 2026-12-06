@@ -28,7 +28,7 @@ For deployment, run data setup before the frontend build and publish the generat
 
 ## Dashboard
 
-- **Binned map:** Tol YlOrBr represents mean delay on a fixed 0–20+ minute scale. Blue markers identify station locations. Select a bin or station to inspect its details and update both linked charts.
+- **Binned map:** Tol YlOrBr represents mean delay on a fixed 0–20+ minute scale. Blue markers identify station locations; their legend key appears only at zoom levels where those markers are visible. Select a bin or station to inspect its details and update both linked charts.
 - **Filters:** Search for a station or select one or more service codes; the eight shared rail groups include verified service aliases. Bus/replacement transport and unclassified labels remain separately selectable; all services includes both. The eight groups are prominent in the picker; **Advanced · individual service codes** contains code search, individual checkboxes and group membership details. See [grouping rules and label audit](docs/service-groups.md). Each calendar month combines that month across all available years. Click a month to start a selection, click additional months to add or remove them, and use **All months** to reset. Select a weekday to pool that weekday across the selected months. All three views update together.
 - **Zoom-driven bins:** wheel/pinch zoom or the map’s +/− controls change the grid automatically: 50 km sides below zoom 6.5, 10 km from zoom 6.5 to below 9, and 2 km at zoom 9 and above. The active size is always shown above the map and in the legend. Clicking a bin, marker or station-list entry opens details without zooming.
 - **Playback:** Play day loops through 00–23 at 0.5, 1, 2 or 4 hours per second. Map colours, hourly tooltips and detail counts update without resetting the camera. Changing the hour manually pauses playback; hiding the page also pauses it. The default hour is 12:00. There is one shared playback control; its hour state is visible in the map header, chart cursor and clock.
@@ -45,6 +45,8 @@ The grids are independent full-network grids in a spherical Lambert azimuthal eq
 
 Zooming changes geographic grouping, not data coverage or the colour scale. A selected bin retains its geographic area, outline, size label, details and linked hourly profile across zoom levels. When filters change, its station membership updates to match the filtered population. Its stations stay highlighted; the sidebar explains when its selection resolution differs from the visible grid. New bin colours describe all stations in each current cell, while the charts continue to describe the selected group. Click another bin or clear the selection to change that population. Station selections are also preserved when zooming or panning.
 
+A single station/bin selection in the page drives the map details, highlights, toolbar and both linked charts. Changing filters updates a surviving bin’s membership; a station or bin removed entirely by the active filters clears immediately and does not reappear when filters are restored. Map hover reuses station and hourly-bin indexes instead of rebuilding aggregates on each pointer movement.
+
 Smaller bins do not add observations. Dense cities can still have several stations per 2 km cell; the station list and marker details provide individual values. Panning and zooming alone never filter the linked charts by viewport. The map keeps its Germany viewport constraints at every resolution.
 
 ## Data Coverage and Metrics
@@ -55,7 +57,7 @@ Smaller bins do not add observations. Dense cities can still have several statio
 
 Averages combine delay totals and measured-stop counts across service types, stations and months. Exports include `totalDelayMinutes` in station and station-hour summaries for exact delay aggregation, plus `delayedOverFiveCount` in station/service and hourly summaries for exact reliability rates. Hourly summaries also include observed-stop counts. Full-period observed-stop counts and cancellation/over-five-minute percentages are labelled separately from hourly delay measurements; pooled percentages remain approximate when reconstructed from rounded percentages.
 
-The **train-type reliability** dot plot shows the percentage of measured stops delayed by more than five minutes for the eight shared service groups. YlOrBr circles represent the mapped network on a fixed 0–100% scale when no area is selected. Selecting a station/bin switches to a comparison: circles represent that area and grey diamonds represent the mapped network for the same hour, months and weekday. This percentage legend is separate from the map’s delay-minute legend. The chart follows service filters by default; enable **Compare all groups** to add other rows as context without changing the map filter. Click a row to filter the map and hourly view. **Reset filters**, beside the weekday buttons, restores all geographic, service and calendar filters and pauses playback, preserving the selected hour, speed, chart view and map camera. Hover or focus for rates and delayed/measured counts. The panel follows the **selected hour and hourly playback**, with its current hour range visible. Both local and network rates use that hour; missing measurements remain missing. Coverage & method discloses bus/replacement and unclassified records. See [metric and linking details](docs/service-reliability.md).
+The **train-type reliability** dot plot shows the percentage of measured stops delayed by more than five minutes for the eight shared service groups. YlOrBr circles represent the mapped network on a fixed 0–100% scale when no area is selected. Selecting a station/bin switches to a comparison: circles represent that area and grey diamonds represent the mapped network for the same hour, months and weekday. This percentage legend is separate from the map’s delay-minute legend. The chart follows service filters by default; enable **Compare all groups** to add other rows as context without changing the map filter. Click a row to filter the map and hourly view. **Reset filters**, beside the weekday buttons, restores all geographic, service and calendar filters and pauses playback, preserving the selected hour, speed, chart view and map camera. Hover or focus for rates and delayed/measured counts. The panel follows the **selected hour and hourly playback**, with its current hour range visible. Both local and network rates use that hour; missing measurements remain missing. Help discloses bus/replacement and unclassified records. See [metric and linking details](docs/service-reliability.md).
 
 ## Refresh the Data
 
@@ -72,6 +74,17 @@ Setup removes newly downloaded source Parquet after caching unless `--keep-raw` 
 Stations outside the configured coverage, or without coordinates, are omitted from the dashboard. See [data sources and metric notes](docs/data-sources.md) for schema, attribution and coverage details.
 
 Weekday files are written to `frontend/public/data/weekdays/` and can be large. Weekdays use the source's local timestamps; rows without a timestamp are excluded.
+
+### Aggregation maintenance
+
+Monthly and weekday summaries share one source-preparation and aggregation path.
+Weekday mode adds a grouping dimension and excludes unknown timestamps; monthly
+station totals still retain observations whose timestamp is missing. Delay sums,
+measured-stop counts, strict over-five-minute counts and cancellation counts keep
+their existing definitions and export schema. No data regeneration is required
+for this refactor. Regression tests check weekday roll-ups against monthly totals
+and selection/linking across filters, zoom resolutions and hours.
+
 
 ## Checks
 
