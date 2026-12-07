@@ -69,8 +69,12 @@ next hour in the hidden source, wait for its tiles to load, then crossfade const
 fill/stroke opacity. MapLibre cannot interpolate a data-driven colour expression
 when GeoJSON values change. Constant opacity transitions run in the renderer;
 there is no per-frame rebuilding of GeoJSON. Counts and names use one stable
-geographic source, updated only when the filtered station population changes,
-so duplicate symbol placement cannot cause label flicker. Hit testing and cluster
+geographic sources, updated when the filtered station population or outlier
+membership changes, so duplicate symbol placement cannot cause label flicker.
+Outliers retain a separate unclustered source in each fade buffer. Both populations
+and their labels finish loading before handoff; worst-station tooltip caches
+include the source and update generation, and station-group highlighting follows
+the active buffer. Hit testing and cluster
 inspection use the incoming/current source, never the outgoing layer.
 
 Playback transitions take 800, 700, 350 and 175 ms at 0.5, 1, 2 and 4 hours per

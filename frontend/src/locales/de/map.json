@@ -33,5 +33,11 @@
   "trayMeanDelay": "Mittlere Verspätung",
   "trayHour": "Ausgewählte Stunde",
   "trayStation": "Bahnhof",
-  "additionalDetails": "Weitere Informationen"
+  "additionalDetails": "Weitere Informationen",
+  "worstStation": "Am stärksten verspäteter Bahnhof",
+  "outlierNote": "Ausreißer: separat dargestellt, nie gruppiert",
+  "outlierKey": "Ungruppierte Punkte: Ausreißer ≥ {{value}} Min.",
+  "outlierHint": "Mit dem Schalter Ausreißer werden sie angezeigt. Ausreißer sind Bahnhöfe, deren mittlere Verspätung in der gewählten Stunde mindestens {{value}} Min. beträgt. Das sind vier Standardabweichungen über der durchschnittlichen Bahnhofsverspätung, und zwar der höhere Wert aus den Tagesmittelwerten und den Mittelwerten der gewählten Stunde. Der Stundenanteil verhindert, dass nachts jeder Bahnhof als Ausreißer gilt. Nur Bahnhöfe mit mindestens 30 gemessenen Halten in der Stunde können Ausreißer sein. Sie werden als kleine eigene Punkte gezeigt und fließen nicht in Gruppenmittelwerte ein, damit eine stark frequentierte Gruppe sie nicht verdeckt. Eine ausgewählte Gruppe enthält keine benachbarten Ausreißer.",
+  "outlierToggle": "Ausreißer",
+  "outlierToggleHint": "Ausreißer-Bahnhöfe als eigene Punkte statt in Gruppen zeigen"
 }

@@ -13,6 +13,7 @@ import { colorStops, DELAY_MAX_MINUTES } from '../data/delayColors'
 import type { RailStation, prepareRailMap } from '../data/railMapData'
 import { hourRange, numberFormatter } from '../data/formatting'
 import { whenMapSourcesReady } from '../data/mapPlayback'
+import { isOutlier, outlierThreshold, worstStation } from '../data/outliers'
 import { summarizeStations } from '../data/linkedHourly'
 import type { PointSelection, resolvePointSelection } from '../data/mapSelection'
 
@@ -23,8 +24,10 @@ type ClusterSelection = Extract<PointSelection, { kind: 'cluster' }>
 // Data-driven colour expressions themselves cannot transition when setData replaces values.
 const MAP_BUFFERS = [0, 1].map((index) => ({
   source: `stations-${index}`, points: `points-${index}`, selected: `points-selected-${index}`,
+  outliers: `outliers-${index}`, outlierPoints: `outlier-points-${index}`, outlierSelected: `outlier-selected-${index}`,
 }))
 
+const OUTLIER_RADIUS = 5
 const stationFeatures = (stations: RailStation[]) => ({ type: 'FeatureCollection' as const, features: stations.map((item) => ({
   type: 'Feature' as const, geometry: { type: 'Point' as const, coordinates: [item.longitude, item.latitude] },
   properties: { stationId: item.stationId, stationName: item.stationName,
@@ -45,19 +48,30 @@ export function RailMap({ data, hourlyStations, hour, approximate, selection, se
   const revision = useRef(0)
   const sourceUpdate = useRef(0)
   const frontBuffer = useRef(0)
+  const [activeBuffer, setActiveBuffer] = useState(0)
+  const previousSplitKey = useRef('')
+  const previousOutlierMode = useRef(false)
   const previousPopulation = useRef(data.stations)
   const fadeBuffers = useRef<((duration: number) => void) | null>(null)
   const [returnCluster, setReturnCluster] = useState<{ stationId: string; cluster: ClusterSelection } | null>(null)
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
   const [clusterError, setClusterError] = useState(false)
   // Cluster IDs are only valid for the zoom level and station set they were clicked in.
-  const [clickedCluster, setClickedCluster] = useState<{ id: number; selection: ClusterSelection; stations: RailStation[] } | null>(null)
+  const [clickedCluster, setClickedCluster] = useState<{ id: number; selection: ClusterSelection; stations: RailStation[]; outlierKey: string } | null>(null)
   const locale = i18n.resolvedLanguage ?? 'en'
   const count = numberFormatter(locale, 0)
   const decimal = numberFormatter(locale)
   const value = (mean: number | null | undefined) => mean == null ? t('noMeasurements')
     : `${approximate ? '≈ ' : ''}${t('charts:clockDelayValue', { value: decimal.format(mean) })}`
   const stationById = useMemo(() => new Map(hourlyStations.map((item) => [item.stationId, item])), [hourlyStations])
+  const [showOutliers, setShowOutliers] = useState(false)
+  const outlierLimit = useMemo(() => outlierThreshold(data.stations, hourlyStations), [data.stations, hourlyStations])
+  const threshold = showOutliers ? outlierLimit : null
+  const split = useMemo(() => {
+    const regular: RailStation[] = [], outliers: RailStation[] = []
+    for (const item of hourlyStations) (isOutlier(item, threshold) ? outliers : regular).push(item)
+    return { regular, outliers, key: outliers.map((item) => item.stationId).join(',') }
+  }, [hourlyStations, threshold])
   const { station, members } = selected
   const summary = station ? stationById.get(station.stationId) : members.length ? summarizeStations(members, stationById) : null
   const chooseStation = (id: string) => {
@@ -70,11 +84,13 @@ export function RailMap({ data, hourlyStations, hour, approximate, selection, se
     const next: ClusterSelection = { kind: 'cluster', stationIds }
     setClusterError(false)
     setReturnCluster(null)
-    setClickedCluster({ id, selection: next, stations: data.stations })
+    setClickedCluster({ id, selection: next, stations: data.stations, outlierKey: split.key })
     onSelect(next)
   }
-  const latest = useRef({ t, stationText, value, count, data, hour, hourlyStations, chooseStation, chooseCluster, transitionDuration })
-  useEffect(() => { latest.current = { t, stationText, value, count, data, hour, hourlyStations, chooseStation, chooseCluster, transitionDuration } })
+  const latest = useRef({ t, stationText, value, count, data, hour, split, stationById, chooseStation, chooseCluster, transitionDuration })
+  useEffect(() => { latest.current = { t, stationText, value, count, data, hour, split, stationById, chooseStation, chooseCluster, transitionDuration } })
+
+  const worstCache = useRef(new Map<string, Promise<RailStation | null>>())
 
   const activeIds = useMemo(() => new Set(data.stations.map((item) => item.stationId)), [data.stations])
   const returnIds = returnCluster?.cluster.stationIds.filter((id) => activeIds.has(id)) ?? []
@@ -91,22 +107,31 @@ export function RailMap({ data, hourlyStations, hour, approximate, selection, se
     let cancelReadiness: (() => void) | undefined
     const update = ++sourceUpdate.current
     const populationChanged = previousPopulation.current !== data.stations
-    const duration = populationChanged ? 0 : latest.current.transitionDuration
+    const splitChanged = previousSplitKey.current !== split.key
+    const modeChanged = previousOutlierMode.current !== showOutliers
+    const duration = populationChanged || modeChanged ? 0 : latest.current.transitionDuration
     previousPopulation.current = data.stations
+    previousSplitKey.current = split.key
+    previousOutlierMode.current = showOutliers
     revision.current++
+    worstCache.current.clear()
     popupRef.current?.remove()
-    const updates = [source.setData(stationFeatures(hourlyStations))]
-    if (populationChanged) {
-      const labels = map.getSource<GeoJSONSource>('station-labels-source')
-      if (labels) updates.push(labels.setData(stationFeatures(data.stations)))
+    const outliers = map.getSource<GeoJSONSource>(MAP_BUFFERS[back].outliers)!
+    const updates = [source.setData(stationFeatures(split.regular)), outliers.setData(stationFeatures(split.outliers))]
+    const sources = [MAP_BUFFERS[back].source, MAP_BUFFERS[back].outliers]
+    if (populationChanged || splitChanged) {
+      for (const [id, stations] of [['station-labels-source', split.regular], ['outlier-labels-source', split.outliers]] as const) {
+        updates.push(map.getSource<GeoJSONSource>(id)!.setData(stationFeatures(stations)))
+        sources.push(id)
+      }
     }
     void Promise.all(updates).then(() => {
       if (mapRef.current !== map || update !== sourceUpdate.current) return
-      const sources = [MAP_BUFFERS[back].source]
-      if (populationChanged) sources.push('station-labels-source')
       cancelReadiness = whenMapSourcesReady(map, sources, () => {
         if (mapRef.current !== map || update !== sourceUpdate.current) return
         frontBuffer.current = back
+        setActiveBuffer(back)
+        worstCache.current.clear()
         fadeBuffers.current?.(Math.min(duration, latest.current.transitionDuration))
       })
     }).catch((error: unknown) => {
@@ -116,7 +141,7 @@ export function RailMap({ data, hourlyStations, hour, approximate, selection, se
       }
     })
     return () => { cancelReadiness?.() }
-  }, [hourlyStations, data.stations, status])
+  }, [split, showOutliers, data.stations, status])
 
   // Pausing, scrubbing or enabling reduced motion immediately settles the target hour.
   useEffect(() => {
@@ -124,14 +149,56 @@ export function RailMap({ data, hourlyStations, hour, approximate, selection, se
   }, [transitionDuration])
 
   const highlightedClusterId = clickedCluster && clickedCluster.selection === selection
-    && clickedCluster.stations === data.stations ? clickedCluster.id : null
+    && clickedCluster.stations === data.stations && clickedCluster.outlierKey === split.key ? clickedCluster.id : null
+  // A selected station hidden inside a group outlines that group; groups change with
+  // zoom, pan and data, so the containing group is looked up again after each change.
+  const selectedStationId = selection?.kind === 'station' ? selection.id : null
+  const [stationCluster, setStationCluster] = useState<{ stationId: string; clusterId: number } | null>(null)
+  useEffect(() => {
+    const map = mapRef.current
+    const target = selectedStationId ? split.regular.find((item) => item.stationId === selectedStationId) : undefined
+    if (!map || status !== 'ready' || !target) { setStationCluster(null); return }
+    let cancelled = false
+    const locate = async () => {
+      const source = map.getSource<GeoJSONSource>(MAP_BUFFERS[frontBuffer.current].source)
+      if (!source) return
+      const point = map.project([target.longitude, target.latitude])
+      const seen = new Set<number>()
+      const candidates = map.queryRenderedFeatures([[point.x - 80, point.y - 80], [point.x + 80, point.y + 80]],
+        { layers: [MAP_BUFFERS[frontBuffer.current].points], filter: ['has', 'point_count'] })
+        .filter((feature) => !seen.has(feature.properties.cluster_id) && seen.add(feature.properties.cluster_id))
+        .map((feature) => {
+          const [lng, lat] = (feature.geometry as GeoJSON.Point).coordinates
+          return { feature, distance: map.project([lng, lat]).dist(point) }
+        })
+        .sort((a, b) => a.distance - b.distance)
+      for (const { feature } of candidates) {
+        const leaves = await source.getClusterLeaves(feature.properties.cluster_id, feature.properties.point_count, 0)
+        if (cancelled) return
+        if (leaves.some((leaf) => leaf.properties?.stationId === target.stationId)) {
+          setStationCluster({ stationId: target.stationId, clusterId: feature.properties.cluster_id })
+          return
+        }
+      }
+      if (!cancelled) setStationCluster(null)
+    }
+    const schedule = () => map.once('idle', () => { if (!cancelled) locate().catch(() => { if (!cancelled) setStationCluster(null) }) })
+    schedule()
+    map.on('moveend', schedule)
+    return () => { cancelled = true; map.off('moveend', schedule) }
+  }, [selectedStationId, split, activeBuffer, status])
+
   useEffect(() => {
     const map = mapRef.current
     if (!map?.getLayer(MAP_BUFFERS[0].selected)) return
-    for (const buffer of MAP_BUFFERS) map.setFilter(buffer.selected, highlightedClusterId !== null
-      ? ['==', ['get', 'cluster_id'], highlightedClusterId]
-      : ['all', ['!', ['has', 'point_count']], ['==', ['get', 'stationId'], selection?.kind === 'station' ? selection.id : '']])
-  }, [selection, highlightedClusterId, status])
+    const stationFilter: ExpressionSpecification = ['all', ['!', ['has', 'point_count']], ['==', ['get', 'stationId'], selectedStationId ?? '']]
+    const containingCluster = stationCluster && stationCluster.stationId === selectedStationId ? stationCluster.clusterId : null
+    for (const buffer of MAP_BUFFERS) {
+      map.setFilter(buffer.selected, highlightedClusterId !== null ? ['==', ['get', 'cluster_id'], highlightedClusterId]
+        : containingCluster !== null ? ['any', stationFilter, ['==', ['get', 'cluster_id'], containingCluster]] : stationFilter)
+      map.setFilter(buffer.outlierSelected, stationFilter)
+    }
+  }, [selectedStationId, highlightedClusterId, stationCluster, status])
 
   useEffect(() => {
     if (!containerRef.current) return
@@ -164,57 +231,68 @@ export function RailMap({ data, hourlyStations, hour, approximate, selection, se
       frontBuffer.current = 0
       for (const [index, buffer] of MAP_BUFFERS.entries()) {
         const visible = index === 0
-        map.addSource(buffer.source, { type: 'geojson', data: stationFeatures(latest.current.hourlyStations),
+        map.addSource(buffer.source, { type: 'geojson', data: stationFeatures(latest.current.split.regular),
           cluster: true, clusterRadius: 20, clusterMaxZoom: 12,
           clusterProperties: {
             totalDelayMinutes: ['+', ['get', 'totalDelayMinutes']],
             delayObservations: ['+', ['get', 'delayObservations']],
           },
           attribution: 'Train observations: Deutsche Bahn · CC BY 4.0 · piebro/deutsche-bahn-data; Station locations: db-stations' })
-        map.addLayer({ id: buffer.points, type: 'circle', source: buffer.source, paint: {
-          'circle-radius': radius, 'circle-color': ['case', ['==', ['get', 'delayObservations'], 0], 'rgba(0,0,0,0)', color],
-          'circle-opacity': visible ? 0.9 : 0, 'circle-stroke-opacity': visible ? 1 : 0,
-          // Unmeasured points have a transparent fill, so they keep a dark outline.
-          'circle-stroke-color': ['case', ['==', ['get', 'delayObservations'], 0], '#333333', outline],
-          'circle-stroke-width': 1.5,
-        } })
-        map.addLayer({ id: buffer.selected, type: 'circle', source: buffer.source,
-          filter: ['==', ['get', 'stationId'], ''], paint: {
-            'circle-radius': radius, 'circle-opacity': 0,
-            'circle-stroke-color': ['case', ['==', ['get', 'delayObservations'], 0], '#000000', selectedOutline],
-            'circle-stroke-width': 3, 'circle-stroke-opacity': visible ? 1 : 0,
+        // Outliers stay separate from the clustered population in both fade buffers.
+        map.addSource(buffer.outliers, { type: 'geojson', data: stationFeatures(latest.current.split.outliers) })
+        for (const [points, selectedLayer, source, size] of [
+          [buffer.points, buffer.selected, buffer.source, radius],
+          [buffer.outlierPoints, buffer.outlierSelected, buffer.outliers, OUTLIER_RADIUS],
+        ] as const) {
+          map.addLayer({ id: points, type: 'circle', source, paint: {
+            'circle-radius': size, 'circle-color': ['case', ['==', ['get', 'delayObservations'], 0], 'rgba(0,0,0,0)', color],
+            'circle-opacity': visible ? 0.9 : 0, 'circle-stroke-opacity': visible ? 1 : 0,
+            'circle-stroke-color': ['case', ['==', ['get', 'delayObservations'], 0], '#AAAAAA', outline],
+            'circle-stroke-width': 1.5,
           } })
+          map.addLayer({ id: selectedLayer, type: 'circle', source,
+            filter: ['==', ['get', 'stationId'], ''], paint: {
+              'circle-radius': size, 'circle-opacity': 0,
+              'circle-stroke-color': ['case', ['==', ['get', 'delayObservations'], 0], '#666666', selectedOutline],
+              'circle-stroke-width': 3, 'circle-stroke-opacity': visible ? 1 : 0,
+            } })
+        }
       }
-      // Counts and names depend on geography, so keep a single stable label source.
-      // This avoids duplicate symbol placement and flickering labels during fades.
-      map.addSource('station-labels-source', { type: 'geojson', data: stationFeatures(latest.current.data.stations),
+      // A single set of labels avoids duplicate symbol placement during crossfades.
+      // Its membership changes only with filters or the outlier split.
+      map.addSource('station-labels-source', { type: 'geojson', data: stationFeatures(latest.current.split.regular),
         cluster: true, clusterRadius: 20, clusterMaxZoom: 12 })
+      map.addSource('outlier-labels-source', { type: 'geojson', data: stationFeatures(latest.current.split.outliers) })
       map.addLayer({ id: 'cluster-count', type: 'symbol', source: 'station-labels-source', filter: ['has', 'point_count'], layout: {
         'text-field': ['to-string', ['get', 'point_count']], 'text-size': 11,
         'text-font': ['Open Sans Regular'], 'text-allow-overlap': true,
       }, paint: { 'text-color': '#222222', 'text-halo-color': '#ffffff', 'text-halo-width': 1 } })
-      map.addLayer({ id: 'station-labels', type: 'symbol', source: 'station-labels-source', minzoom: 9,
-        filter: ['!', ['has', 'point_count']], layout: {
-          'text-field': ['get', 'stationName'], 'text-size': 12,
-          'text-font': ['Open Sans Regular'], 'text-anchor': 'top', 'text-offset': [0, 1],
-        }, paint: { 'text-color': '#222222', 'text-halo-color': '#ffffff', 'text-halo-width': 2 } })
+      for (const [layer, source] of [['station-labels', 'station-labels-source'], ['outlier-labels', 'outlier-labels-source']] as const)
+        map.addLayer({ id: layer, type: 'symbol', source, minzoom: 9,
+          filter: ['!', ['has', 'point_count']], layout: {
+            'text-field': ['get', 'stationName'], 'text-size': 12,
+            'text-font': ['Open Sans Regular'], 'text-anchor': 'top', 'text-offset': [0, 1],
+          }, paint: { 'text-color': '#222222', 'text-halo-color': '#ffffff', 'text-halo-width': 2 } })
       fadeBuffers.current = (duration) => {
         for (const [index, buffer] of MAP_BUFFERS.entries()) {
           const visible = index === frontBuffer.current
           const transition = { duration, delay: 0 }
           // Replace an in-flight transition on pause even if its target is unchanged.
           const opacity = (value: number): number | ExpressionSpecification => duration ? value : ['literal', value]
-          for (const id of [buffer.points, buffer.selected]) {
+          for (const id of [buffer.points, buffer.selected, buffer.outlierPoints, buffer.outlierSelected]) {
             map.setPaintProperty(id, 'circle-stroke-opacity-transition', transition)
             map.setPaintProperty(id, 'circle-stroke-opacity', opacity(visible ? 1 : 0))
           }
-          map.setPaintProperty(buffer.points, 'circle-opacity-transition', transition)
-          map.setPaintProperty(buffer.points, 'circle-opacity', opacity(visible ? 0.9 : 0))
+          for (const id of [buffer.points, buffer.outlierPoints]) {
+            map.setPaintProperty(id, 'circle-opacity-transition', transition)
+            map.setPaintProperty(id, 'circle-opacity', opacity(visible ? 0.9 : 0))
+          }
         }
       }
-      const currentFeature = (point: Parameters<MapLibreMap['queryRenderedFeatures']>[0]) =>
-        map.queryRenderedFeatures(point, { layers: MAP_BUFFERS.map((buffer) => buffer.points) })
-          .find((feature) => feature.source === MAP_BUFFERS[frontBuffer.current].source)
+      const currentFeature = (point: Parameters<MapLibreMap['queryRenderedFeatures']>[0]) => {
+        const buffer = MAP_BUFFERS[frontBuffer.current]
+        return map.queryRenderedFeatures(point, { layers: [buffer.outlierPoints, buffer.points] })[0]
+      }
       map.on('click', (event) => {
         const feature = currentFeature(event.point)
         popup.remove()
@@ -255,7 +333,30 @@ export function RailMap({ data, hourlyStations, hour, approximate, selection, se
         meanText.textContent = `${ui.stationText('averageDelay')}: ${ui.value(observations ? Number(properties.totalDelayMinutes) / observations : null)}`
         stops.textContent = `${ui.t('measuredStops')}: ${ui.count.format(observations)}`
         period.textContent = `${ui.data.periodLabel} · ${hourRange(ui.hour)}`
-        content.append(title, meanText, stops, period)
+        content.append(title, meanText, stops)
+        if (properties.cluster) {
+          const worstText = document.createElement('div')
+          content.append(worstText)
+          const clusterId = Number(properties.cluster_id)
+          const cacheKey = `${sourceUpdate.current}:${feature.source}:${clusterId}`
+          let lookup = worstCache.current.get(cacheKey)
+          if (!lookup) {
+            lookup = map.getSource<GeoJSONSource>(feature.source)!.getClusterLeaves(clusterId, Number(properties.point_count), 0)
+              .then((leaves) => worstStation(leaves.flatMap((leaf) => {
+                const item = latest.current.stationById.get(String(leaf.properties?.stationId))
+                return item ? [item] : []
+              })))
+            worstCache.current.set(cacheKey, lookup)
+          }
+          void lookup.then((worst) => {
+            if (worst) worstText.textContent = `${latest.current.t('worstStation')}: ${worst.stationName} · ${latest.current.value(worst.averageDelayMinutes)}`
+          }).catch(() => worstCache.current.delete(cacheKey))
+        } else if (feature.source === MAP_BUFFERS[frontBuffer.current].outliers) {
+          const note = document.createElement('div')
+          note.textContent = ui.t('outlierNote')
+          content.append(note)
+        }
+        content.append(period)
         popup.setLngLat(event.lngLat).setDOMContent(content).addTo(map)
       })
       map.getCanvas().addEventListener('mouseleave', () => popup.remove())
@@ -276,14 +377,21 @@ export function RailMap({ data, hourlyStations, hour, approximate, selection, se
   return <>
     <ChartHeader title={t('delayMapTitle')} hint={t('charts:mapHintShort')}
       context={`${hourRange(hour)} · ${t('clusterScope')}`}
+      controls={<button type="button" role="switch" aria-checked={showOutliers} className="toggle-switch"
+        onClick={() => setShowOutliers((value) => !value)} title={t('outlierToggleHint')}>
+        <span className="toggle-switch-track" aria-hidden="true"><span className="toggle-switch-knob" /></span>
+        {t('outlierToggle')}
+      </button>}
       help={<>
         <p>{t('zoomHint')}</p>
         <p>{t('selectionHint')}</p>
+        <p>{t('outlierHint', { value: outlierLimit === null ? '—' : decimal.format(outlierLimit) })}</p>
         <p>{t('coverageNote')} {approximate && t('hourlyApproximateNote')}</p>
         <p>{t('charts:typicalDayNote')}</p><p>{t('dataPeriod')}: {data.coverageLabel}</p>
         <a href={data.source} target="_blank" rel="noreferrer">{t('dataSource')}</a>
       </>} />
-    <div className="map-legend"><DelayLegend /><span>{t('pointSizeKey')}</span></div>
+    <div className="map-legend"><DelayLegend /><span>{t('pointSizeKey')}</span>
+      {threshold !== null && <span>{t('outlierKey', { value: decimal.format(threshold) })}</span>}</div>
     <div className="map-workspace">
       <div className="map-frame">
         <div className="rail-map" ref={containerRef} role="region" aria-label={t('delayMapTitle')} />
