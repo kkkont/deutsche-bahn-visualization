@@ -33,5 +33,11 @@
   "trayMeanDelay": "Mean delay",
   "trayHour": "Selected hour",
   "trayStation": "Station",
-  "additionalDetails": "Additional information"
+  "additionalDetails": "Additional information",
+  "worstStation": "Most delayed station",
+  "outlierNote": "Outlier: shown separately, never grouped",
+  "outlierKey": "Ungrouped points: outliers ≥ {{value}} min",
+  "outlierHint": "Turn on the Outliers switch to show outliers. Outliers are stations whose mean delay in the selected hour is at least {{value}} min. This is four standard deviations above the average station delay, using whichever is higher: all-day station means or station means for the selected hour. The hourly part stops night-time delays flagging every station. Only stations with at least 30 measured stops in the hour can be outliers. They are drawn as small separate dots and are not included in group averages, so a busy group cannot hide them. Selecting a group does not include nearby outliers.",
+  "outlierToggle": "Outliers",
+  "outlierToggleHint": "Show outlier stations as separate dots instead of inside groups"
 }
