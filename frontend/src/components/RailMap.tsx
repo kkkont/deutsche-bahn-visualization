@@ -12,6 +12,7 @@ import { HEX_AREA_KM2, HEX_SIDE_METRES } from '../data/delayHexagons'
 import { binSideForZoom, BIN_RESOLUTIONS } from '../data/zoomBins'
 import type { DelayHexagon } from '../data/delayHexagons'
 import type { RailStation } from '../data/railMapData'
+import { OVERVIEW_HUBS } from '../data/overviewHubs'
 import type { prepareRailMap } from '../data/railMapData'
 import { hourRange, numberFormatter } from '../data/formatting'
 import { refreshCell } from '../data/linkedHourly'
@@ -26,8 +27,9 @@ const cellFeatures = (cells: DelayHexagon[]) => ({ type: 'FeatureCollection' as 
 })) })
 const stationFeatures = (stations: RailStation[]) => ({ type: 'FeatureCollection' as const, features: stations.map((item) => ({
   type: 'Feature' as const, geometry: { type: 'Point' as const, coordinates: [item.longitude, item.latitude] },
-  properties: { stationId: item.stationId, stationName: item.stationName },
+  properties: { stationId: item.stationId, stationName: item.stationName, overview: OVERVIEW_HUBS.has(item.stationId) },
 })) })
+const STATION_LAYERS = ['stations', 'stations-overview']
 
 export function RailMap({ data, hourlyStations, hour, approximate, selection, selected, grids, onSelect }: {
   data: MapData; hourlyStations: RailStation[]; hour: number; approximate: boolean;
@@ -79,6 +81,7 @@ export function RailMap({ data, hourlyStations, hour, approximate, selection, se
     map.getSource<GeoJSONSource>('selected-bin')!.setData(cellFeatures(cell ? [cell] : []))
     map.setFilter('station-name-selected', ['==', ['get', 'stationId'], station?.stationId ?? ''])
     map.setFilter('station-labels', ['!=', ['get', 'stationId'], station?.stationId ?? ''])
+    map.setFilter('station-labels-overview', ['all', ['==', ['get', 'overview'], true], ['!=', ['get', 'stationId'], station?.stationId ?? '']])
   }, [highlightedIds, cell, station, status])
 
   useEffect(() => {
@@ -142,6 +145,12 @@ export function RailMap({ data, hourlyStations, hour, approximate, selection, se
         'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, 3.5, 10, 7],
         'circle-color': '#77AADD', 'circle-stroke-color': '#222222', 'circle-stroke-width': 1,
       } })
+      // Overview zoom shows only curated long-distance hubs as landmarks; all stations appear once bins shrink.
+      map.addLayer({ id: 'stations-overview', type: 'circle', source: 'stations', maxzoom: BIN_RESOLUTIONS[1].minZoom,
+        filter: ['==', ['get', 'overview'], true], paint: {
+          'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, 2.5, BIN_RESOLUTIONS[1].minZoom, 3.5],
+          'circle-color': '#77AADD', 'circle-stroke-color': '#222222', 'circle-stroke-width': 1,
+        } })
       map.addLayer({ id: 'station-selected', type: 'circle', source: 'stations',
         filter: ['in', ['get', 'stationId'], ['literal', []]], paint: {
           'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, 2, BIN_RESOLUTIONS[1].minZoom - 0.01, 3, BIN_RESOLUTIONS[1].minZoom, 6.5, 10, 8.5],
@@ -154,6 +163,12 @@ export function RailMap({ data, hourlyStations, hour, approximate, selection, se
         'text-font': ['Open Sans Regular'], 'text-anchor': 'top', 'text-offset': [0, 0.9],
         'text-allow-overlap': false,
       }, paint: { 'text-color': '#222222', 'text-halo-color': '#ffffff', 'text-halo-width': 2 } })
+      map.addLayer({ id: 'station-labels-overview', type: 'symbol', source: 'stations', maxzoom: BIN_RESOLUTIONS[1].minZoom,
+        filter: ['==', ['get', 'overview'], true], layout: {
+          'text-field': ['get', 'stationName'], 'text-size': 11,
+          'text-font': ['Open Sans Regular'], 'text-anchor': 'top', 'text-offset': [0, 0.6],
+          'text-allow-overlap': false,
+        }, paint: { 'text-color': '#222222', 'text-halo-color': '#ffffff', 'text-halo-width': 2 } })
       map.addLayer({ id: 'station-name-selected', type: 'symbol', source: 'stations',
         filter: ['==', ['get', 'stationId'], ''], layout: {
           'text-field': ['get', 'stationName'], 'text-size': 13,
@@ -162,22 +177,22 @@ export function RailMap({ data, hourlyStations, hour, approximate, selection, se
         }, paint: { 'text-color': '#222222', 'text-halo-color': '#ffffff', 'text-halo-width': 2 } })
       // One hit test gives station markers priority over their underlying bins.
       map.on('click', (event) => {
-        const feature = map.queryRenderedFeatures(event.point, { layers: ['stations', 'hex-fill'] })[0]
+        const feature = map.queryRenderedFeatures(event.point, { layers: [...STATION_LAYERS, 'hex-fill'] })[0]
         popup.remove()
         if (!feature) return
-        if (feature.layer.id === 'stations') {
+        if (STATION_LAYERS.includes(feature.layer.id)) {
           latest.current.chooseStation(String(feature.properties.stationId))
         }
         else latest.current.chooseCell(String(feature.properties.cellId))
       })
       map.on('mousemove', (event) => {
-        const feature = map.queryRenderedFeatures(event.point, { layers: ['stations', 'hex-fill'] })[0]
+        const feature = map.queryRenderedFeatures(event.point, { layers: [...STATION_LAYERS, 'hex-fill'] })[0]
         map.getCanvas().style.cursor = feature ? 'pointer' : ''
         if (!feature) { popup.remove(); return }
         const ui = latest.current
         const content = document.createElement('div')
         const title = document.createElement('strong'), mean = document.createElement('div'), stops = document.createElement('div'), period = document.createElement('div')
-        const item = feature.layer.id === 'stations'
+        const item = STATION_LAYERS.includes(feature.layer.id)
           ? ui.stationById.get(String(feature.properties.stationId))
           : ui.displayCellsById.get(String(feature.properties.cellId))
         if (!item) return
@@ -202,14 +217,14 @@ export function RailMap({ data, hourlyStations, hour, approximate, selection, se
     <ChartHeader title={t('delayMapTitle')} hint={t('charts:mapHintShort')}
       context={`${hourRange(hour)} · ${t('zoomScope', { side: side / 1000 })}`}
       help={<>
-        <p>{t('zoomHint', { regional: BIN_RESOLUTIONS[1].minZoom, local: BIN_RESOLUTIONS[2].minZoom })}</p>
+        <p>{t('zoomHint', { regional: BIN_RESOLUTIONS[1].minZoom, local: BIN_RESOLUTIONS[2].minZoom, count: OVERVIEW_HUBS.size })}</p>
         <p>{t('selectionHint')}</p>
         <p>{t('coverageNote')} {approximate && t('hourlyApproximateNote')}</p>
         <p>{t('gridNote', { side: side / 1000, area: count.format(Math.round(HEX_AREA_KM2 * (side / HEX_SIDE_METRES) ** 2)) })}</p>
         <p>{t('charts:typicalDayNote')}</p><p>{t('dataPeriod')}: {data.coverageLabel}</p>
         <a href={data.source} target="_blank" rel="noreferrer">{t('dataSource')}</a>
       </>} />
-    <div className="map-legend"><DelayLegend />{side < HEX_SIDE_METRES && <span className="legend-key"><i className="rail-station-key" />{t('stationKey')}</span>}</div>
+    <div className="map-legend"><DelayLegend /><span className="legend-key"><i className="rail-station-key" />{t(side < HEX_SIDE_METRES ? 'stationKey' : 'stationKeyOverview', { count: OVERVIEW_HUBS.size })}</span></div>
     <div className={selection ? 'map-workspace has-selection' : 'map-workspace'}>
       <div className="map-frame">
         <div className="rail-map" ref={containerRef} role="region" aria-label={t('delayMapTitle')} />
