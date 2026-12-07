@@ -9,6 +9,12 @@ export interface ReliabilityTotal {
   percent: number | null
   codes: string[]
 }
+/** Compare raw rates, keeping measured zero distinct from a missing reference. */
+export function compareReliabilityRates(local: number | null, reference: number | null): 'lower' | 'higher' | 'neutral' {
+  if (local === null || reference === null || local === reference) return 'neutral'
+  return local < reference ? 'lower' : 'higher'
+}
+
 const empty = (): ReliabilityTotal => ({ observations: 0, measured: 0, delayed: 0,
   percent: null, codes: [] })
 
