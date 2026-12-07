@@ -2,6 +2,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import { readFileSync } from 'node:fs'
 import { prepareRailMap } from '../src/data/railMapData.ts'
+import { OVERVIEW_HUBS } from '../src/data/overviewHubs.ts'
 import type { Dataset, StationMetric } from '../src/data/types.ts'
 import type { StationLocations } from '../src/data/railMapData.ts'
 import { calendarMonthGroups, combineMonths, filterDashboard, formatMonths, toggleCalendarMonth } from '../src/data/dashboardFilters.ts'
@@ -102,4 +103,10 @@ test('current annual export maps stations once and conserves all measured stops'
   assert.equal(result.stations.filter((station) => station.delayObservations > 0).length, geo.features.length)
   assert.equal(new Set(result.cells.flatMap((cell) => cell.stations.map((station) => station.stationId))).size, geo.features.length)
   assert.equal(result.cells.reduce((sum, cell) => sum + cell.delayObservations, 0), data.stations.reduce((sum, row) => sum + row.delayObservations, 0))
+})
+
+test('every curated overview hub resolves to a mapped station', () => {
+  const geo: StationLocations = JSON.parse(readFileSync(new URL('../public/data/stations.geojson', import.meta.url), 'utf8'))
+  const ids = new Set(geo.features.map((feature) => feature.properties.id))
+  for (const [id, name] of OVERVIEW_HUBS) assert.ok(ids.has(id), `${name} (${id}) missing from stations.geojson`)
 })
