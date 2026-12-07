@@ -36,19 +36,15 @@ test('measured zero differs from missing data; empty scope never falls back to t
   assert.equal(summarizeServiceReliability(rows, ['a', 'b'], [], null).groups[0].local.percent, null)
 })
 
-test('service filters show only matching groups; explicit comparison preserves weighted raw-code filtering', () => {
+test('service filters highlight matching groups while retaining all rows and weighted raw-code filtering', () => {
   const rows = [row('a', 'ICE', 2, 1), row('a', 'ice', 8, 0), row('a', 'RE', 20, 5), row('b', 'ICE', 8, 0)]
   const before = structuredClone(rows)
   const result = summarizeServiceReliability(rows, ['a', 'b'], ['a'], ['ICE'])
   assert.equal(result.groups[0].local.percent, 50)
   assert.equal(result.groups[0].reference.percent, 10)
-  assert.deepEqual(result.groups.map((g) => g.id), ['ice'])
-  const comparison = summarizeServiceReliability(rows, ['a', 'b'], ['a'], ['ICE'], true)
-  assert.equal(comparison.groups.length, 8)
-  assert.equal(comparison.groups[0].local.percent, 50)
-  assert.equal(comparison.groups[0].reference.percent, 10)
-  assert.equal(comparison.groups.find((g) => g.id === 'regionalExpress')!.local.percent, 25)
-  assert.deepEqual(summarizeServiceReliability(rows, ['a', 'b'], ['a'], ['ICE', 'RE']).groups.map(g => g.id), ['ice', 'regionalExpress'])
+  assert.equal(result.groups.length, 8)
+  assert.equal(result.groups.find((g) => g.id === 'regionalExpress')!.local.percent, 25)
+  assert.deepEqual(summarizeServiceReliability(rows, ['a', 'b'], ['a'], ['ICE', 'RE']).activeGroups, ['ice', 'regionalExpress'])
   assert.deepEqual(result.activeGroups, ['ice'])
   assert.deepEqual(rows, before)
 })
@@ -60,11 +56,9 @@ test('bus and unknown records are disclosed outside the eight groups, including 
   assert.deepEqual(result.outside, { busReplacement: 10, unclassified: 30, observations: 60 })
   assert.equal(result.outsideFilter, true)
   assert.deepEqual(result.activeGroups, [])
-  assert.equal(result.groups.length, 0)
-  const comparison = summarizeServiceReliability(rows, ['a', 'b'], ['a'], ['Bus'], true)
-  assert.equal(comparison.groups.length, 8)
-  assert.equal(comparison.groups.reduce((n, g) => n + g.local.measured, 0), 20)
-  assert.equal(summarizeServiceReliability(rows, ['a', 'b'], ['a'], []).groups.length, 0)
+  assert.equal(result.groups.length, 8)
+  assert.equal(result.groups.reduce((n, g) => n + g.local.measured, 0), 20)
+  assert.equal(summarizeServiceReliability(rows, ['a', 'b'], ['a'], []).groups.length, 8)
   assert.equal(summarizeServiceReliability(rows, ['a', 'b'], ['a'], []).outsideFilter, true,
     'a filter with no codes available in this period must explicitly label the rail context')
 })

@@ -20,11 +20,11 @@ export function indexReliabilityHours(rows: readonly HourPoint[]): HourPoint[][]
 }
 
 /** One indexed hour for the active months/weekday. Never average percentages.
- * Follow the service filter unless comparison context is explicitly requested.
+ * Keep all eight groups visible; service filters identify the highlighted groups.
  * Within selected groups, raw-code filters apply to BOTH scope and reference.
  */
 export function summarizeServiceReliability(rows: readonly HourPoint[], mappedIds: readonly string[],
-  scopeIds: readonly string[] | null, serviceCodes: readonly string[] | null, compareAllGroups = false) {
+  scopeIds: readonly string[] | null, serviceCodes: readonly string[] | null) {
   const mapped = new Set(mappedIds), scope = scopeIds === null ? mapped : new Set(scopeIds)
   const selected = serviceCodes === null ? null : new Set(serviceCodes)
   const selectedGroups = new Set(serviceCodes?.map(classifyService))
@@ -58,7 +58,7 @@ export function summarizeServiceReliability(rows: readonly HourPoint[], mappedId
     total.percent = total.measured ? total.delayed / total.measured * 100 : null
     total.codes.sort()
   }
-  return { groups: unavailable ? [] : selected !== null && !compareAllGroups ? groups.filter((group) => selectedGroups.has(group.id)) : groups,
+  return { groups: unavailable ? [] : groups,
     isNetworkScope: scopeIds === null, outside, unavailable, activeGroups: [...selectedGroups].filter((id): id is ServiceGroup => byGroup.has(id)),
     outsideFilter: selected !== null && !groups.some((group) => selectedGroups.has(group.id)) }
 }
