@@ -100,8 +100,8 @@ h1 { font-size: 26px; line-height: 1.1; font-weight: 600; margin: 0; }
 .dashboard-station-option:hover, .dashboard-service-option:hover { background: var(--subtle); }
 .dashboard-station-option[aria-pressed="true"] { background: var(--selection); font-weight: 600; }
 .dashboard-filter-note { margin: 6px 0 0; font-size: 11px; color: var(--muted); line-height: 1.5; }
-.dashboard-period-filters { grid-column: 1 / -1; grid-row: 2; display: flex; flex-wrap: nowrap; align-items: flex-start; gap: 12px var(--filter-group-gap); }
-.dashboard-period-group { flex: 0 1 auto; min-width: 0; }
+.dashboard-period-filters { grid-column: 1 / -1; grid-row: 2; display: flex; flex-wrap: wrap; align-items: flex-start; gap: 12px var(--filter-group-gap); }
+.dashboard-period-group { flex: none; max-width: 100%; min-width: 0; }
 .dashboard-month-filter { min-width: 0; padding: 0; margin: 0; border: 0; }
 .dashboard-month-filter legend { padding: 0; margin-bottom: 6px; }
 .dashboard-month-buttons { display: flex; flex-wrap: wrap; gap: 6px; }
@@ -111,16 +111,19 @@ h1 { font-size: 26px; line-height: 1.1; font-weight: 600; margin: 0; }
 .dashboard-month-buttons button:disabled { cursor: not-allowed; }
 .dashboard-month-filter:disabled { opacity: 0.6; }
 .dashboard-month-reset { font-weight: 600; }
+@media (min-width: 1181px) {
+  .dashboard-month-buttons button { padding-inline: 7px; }
+}
 @media (max-width: 620px) {
   .dashboard-filter-controls { grid-template-columns: minmax(0, 1fr); gap: 12px; }
   .dashboard-filter-popover { min-width: 0; }
   .dashboard-month-buttons button { min-height: 40px; }
 }
-.linked-playback { display: flex; align-items: end; gap: 6px; }
+.linked-playback { display: flex; align-items: end; gap: var(--filter-group-gap); }
 .playback-speed-field { width: 96px; }
-.linked-playback > button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; font-weight: 600; height: 38px; min-width: 82px; padding: 4px 12px; border: 1px solid var(--control-accent); border-radius: 5px; background: var(--tol-light-blue); color: #17242c; font-size: 12px; }
+.linked-playback > button { display: inline-flex; align-items: center; justify-content: center; gap: 7px; font-weight: 600; height: 38px; min-width: 82px; padding: 4px 12px; border: 1px solid var(--selection-border); border-radius: 5px; background: var(--selection); color: var(--ink); font-size: 12px; }
 .linked-playback > button:hover { filter: brightness(1.08); }
-.linked-playback > button[aria-pressed="true"] { color: #17242c; background: var(--tol-light-blue); border-color: var(--tol-light-blue); }
+.linked-playback > button[aria-pressed="true"] { color: var(--ink); background: var(--selection); border-color: var(--selection-border); }
 .station-map-dashboard { display: grid; grid-template-columns: minmax(0, 3fr) minmax(0, 2fr); grid-template-rows: 50% minmax(0, 1fr); gap: 16px; flex: 1 0 680px; height: 680px; min-height: 680px; }
 .linked-map-view, .linked-chart-panel, .service-reliability { min-width: 0; min-height: 0; padding: 14px; border: 1px solid var(--line); border-radius: 8px; background: var(--paper); }
 .linked-map-view { grid-column: 1; grid-row: 1 / 3; display: flex; flex-direction: column; }
@@ -300,13 +303,10 @@ summary { cursor: pointer; }
 }
 
 .reset-compact-label { display: none; }
-.dashboard-actions { flex: none; display: flex; align-items: end; gap: 6px; }
+.dashboard-actions { flex: none; display: flex; flex-wrap: wrap; max-width: 100%; align-items: end; gap: 12px 6px; }
 .reset-filters { min-height: 38px; padding: 7px 12px; border: 1px solid var(--line); border-radius: 5px; background: var(--paper); font-size: 12px; white-space: nowrap; }
 .reset-filters:hover { border-color: var(--control-accent); }
 .playback-speed-field .dashboard-filter-popover { left: auto; right: 0; min-width: 140px; }
-@media (max-width: 1100px) {
-  .dashboard-period-filters { flex-wrap: wrap; }
-}
 @media (max-width: 800px) {
   .dashboard-filter-row { grid-template-columns: minmax(0, 1fr); }
   .dashboard-filter-controls { grid-column: 1; grid-row: 1; }
@@ -322,7 +322,7 @@ summary { cursor: pointer; }
   .dashboard-actions .reset-compact-label { display: inline; }
 }
 
-.dashboard-weekday-controls { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px var(--filter-group-gap); min-width: 0; }
+.dashboard-weekday-controls { flex: none; max-width: 100%; display: flex; flex-wrap: wrap; align-items: flex-end; gap: 12px var(--filter-group-gap); min-width: 0; }
 @media (max-width: 620px) {
   .dashboard-period-filters { gap: 12px var(--filter-group-gap); }
   .dashboard-weekday-controls { width: 100%; }
@@ -345,3 +345,30 @@ summary { cursor: pointer; }
 .maplibregl-popup-anchor-right .maplibregl-popup-tip { border-left-color: var(--paper); }
 :root[data-appearance="dark"] .maplibregl-ctrl-icon,
 :root[data-appearance="dark"] .maplibregl-ctrl-attrib-button { filter: invert(1); }
+
+/* Ease only playback. Direct selection and reduced-motion views remain immediate. */
+.station-map-dashboard[data-playing="true"] .reliability-local-dot,
+.station-map-dashboard[data-playing="true"] .reliability-reference-dot {
+  transition: left var(--playback-duration) ease-in-out, background-color var(--playback-duration) ease-in-out;
+}
+.station-map-dashboard[data-playing="true"] .reliability-connector {
+  transition: left var(--playback-duration) ease-in-out, width var(--playback-duration) ease-in-out;
+}
+.station-map-dashboard[data-playing="true"] .delay-clock-point { transition: r var(--playback-duration) ease-in-out; }
+.station-map-dashboard[data-playing="true"] .delay-clock-sector { transition: fill var(--playback-duration) ease-in-out, fill-opacity var(--playback-duration) ease-in-out; }
+.station-map-dashboard[data-playing="true"] .linked-pulse circle { transition: r var(--playback-duration) ease-in-out; }
+.station-map-dashboard[data-playing="true"]:not([data-hour-wrap="true"]) .pulse-hour-band,
+.station-map-dashboard[data-playing="true"]:not([data-hour-wrap="true"]) .pulse-cursor {
+  transition: transform var(--playback-duration) ease-in-out;
+}
+.station-map-dashboard[data-playing="true"]:not([data-hour-wrap="true"]) .pulse-heartbeat {
+  transition: cx var(--playback-duration) ease-in-out, cy var(--playback-duration) ease-in-out;
+}
+@media (prefers-reduced-motion: reduce) {
+  .station-map-dashboard[data-playing] .reliability-track > i,
+  .station-map-dashboard[data-playing] .delay-clock-point,
+  .station-map-dashboard[data-playing] .delay-clock-sector,
+  .station-map-dashboard[data-playing] .linked-pulse circle,
+  .station-map-dashboard[data-playing] .pulse-hour-band,
+  .station-map-dashboard[data-playing] .pulse-cursor { transition: none !important; }
+}

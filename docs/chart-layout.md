@@ -27,15 +27,15 @@ context retain it without repeating it visually in every panel. Map credits
 remain collapsed behind their native information control. Method/source content
 is in the map Help panel; the clock Help does not duplicate that content.
 
-Reset filters sits on the same line as Play day and Speed, with a separate Reset label. It
+Reset filters sits on the same line as Play day and Speed, without a separate Reset heading. It
 cancels pending period requests and restores all months, all weekdays, all
 services and network scope. It clears picker
 searches and pauses playback, while retaining the hour, playback speed, chart
 view and map camera. Playback and Reset sit alongside Months and Day of week, below the station/service
 selectors. The blue Play day button has a play/pause icon for visibility. At narrower widths the cards stack earlier to protect label space.
 
-Filter groups share a 24 px horizontal gap. The Play day / Speed / Reset controls form
-one group and use the same smaller 6 px internal gap as the calendar options.
+Filter groups share a 24 px horizontal gap. Calendar groups keep their natural button widths instead of stretching or shrinking to fill the row. Adjacent Months, Day of week, Speed and Play day groups use the same 24 px gap; whole groups wrap when space runs out.
+Play day and Reset keep a smaller 6 px gap.
 
 The map uses clustered station points coloured by stop-weighted mean delay and
 sized by measured-stop count. Selection has one owner in `App`: a station ID or
@@ -61,3 +61,24 @@ The map instance stays mounted, using its existing ResizeObserver without fittin
 the camera to the selection. Desktop expansion uses map height; phone layouts let
 the card grow to preserve at least 240 px of map. Both themes use the same tray
 structure and selection behaviour.
+
+## Smooth hourly playback
+
+During playback, two clustered point buffers alternate on the map: prepare the
+next hour in the hidden source, wait for its tiles to load, then crossfade constant
+fill/stroke opacity. MapLibre cannot interpolate a data-driven colour expression
+when GeoJSON values change. Constant opacity transitions run in the renderer;
+there is no per-frame rebuilding of GeoJSON. Counts and names use one stable
+geographic source, updated only when the filtered station population changes,
+so duplicate symbol placement cannot cause label flicker. Hit testing and cluster
+inspection use the incoming/current source, never the outgoing layer.
+
+Playback transitions take 800, 700, 350 and 175 ms at 0.5, 1, 2 and 4 hours per
+second respectively, leaving a settled interval at each speed. The line cursor,
+hour band, clock highlights and reliability markers use the same duration. At
+23:00 → 00:00 the linear cursor resets without sweeping backwards through the
+day. Numbers, tooltips and selection keep their exact hourly values; crossfades
+are visual transitions, not extra observations. Map population changes switch directly rather
+than crossfading different station sets. Pausing, manual hour selection and
+reduced-motion preferences disable transitions. Pending tile listeners are
+cancelled when a newer update replaces them or the map unmounts.

@@ -61,12 +61,12 @@ export function HourlyPulse({ hours, hour, playing, onHour, scopeLabel, controls
       }}>
       {y.ticks(3).map((tick) => <g key={tick}><line x1={left} x2={width - right} y1={y(tick)} y2={y(tick)} className="pulse-grid" /><text x={left - 8} y={y(tick) + 4} textAnchor="end">{t('clockDelayValue', { value: number.format(tick) })}</text></g>)}
       {(width < 560 ? [0, 6, 12, 18, 24] : [0, 3, 6, 9, 12, 15, 18, 21, 24]).map((tick) => <text key={tick} x={x(tick)} y={height - 8} textAnchor="middle">{hourLabel(tick)}</text>)}
-      <rect x={x(hour)} y={top} width={x(hour + 1) - x(hour)} height={height - bottom - top} className="pulse-hour-band" />
+      <rect x={0} style={{ transform: `translateX(${x(hour)}px)` }} y={top} width={x(hour + 1) - x(hour)} height={height - bottom - top} className="pulse-hour-band" />
       <path d={path ?? undefined} className="pulse-mean" />
       {hours.filter((point) => point.averageDelayMinutes !== null).map((point) => <circle key={point.hour} cx={x(point.hour + 0.5)} cy={y(point.averageDelayMinutes!)} r={point.hour === hour ? 5 : 3} fill={delayColor(point.averageDelayMinutes!)} stroke="var(--mark-outline)" />)}
       {inspected && inspected.averageDelayMinutes !== null && <circle cx={x(inspected.hour + 0.5)} cy={y(inspected.averageDelayMinutes)} r={6} fill="none" stroke="var(--ink)" strokeWidth={2} pointerEvents="none" />}
-      <line x1={x(hour + 0.5)} x2={x(hour + 0.5)} y1={top} y2={height - bottom} className="pulse-cursor" />
-      {selected.averageDelayMinutes !== null && <circle key={hour} cx={x(hour + 0.5)} cy={y(selected.averageDelayMinutes)} r={7} className={playing ? 'pulse-heartbeat playing' : 'pulse-heartbeat'} />}
+      <line x1={0} x2={0} style={{ transform: `translateX(${x(hour + 0.5)}px)` }} y1={top} y2={height - bottom} className="pulse-cursor" />
+      {selected.averageDelayMinutes !== null && <circle cx={x(hour + 0.5)} cy={y(selected.averageDelayMinutes)} r={7} className={playing ? 'pulse-heartbeat playing' : 'pulse-heartbeat'} />}
     </svg>
   </section>
 }
