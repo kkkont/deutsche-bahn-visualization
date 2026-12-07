@@ -181,11 +181,9 @@ function App() {
 
   const chartViewControls = (
     <div className="chart-view-switch" role="group" aria-label={chartText('chartView')}>
-      <button type="button" aria-label={chartText('lineView')} aria-pressed={chartView === 'line'} onClick={() => setChartView('line')}>
-        {chartText('lineViewShort')}
-      </button>
-      <button type="button" aria-label={chartText('clockView')} aria-pressed={chartView === 'clock'} onClick={() => setChartView('clock')}>
-        {chartText('clockViewShort')}
+      <button type="button" aria-label={chartText(chartView === 'line' ? 'clockView' : 'lineView')}
+        onClick={() => setChartView((view) => view === 'line' ? 'clock' : 'line')}>
+        {chartText(chartView === 'line' ? 'clockViewShort' : 'lineViewShort')}
       </button>
     </div>
   )

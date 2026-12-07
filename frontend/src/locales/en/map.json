@@ -2,7 +2,6 @@
   "loadingStations": "Loading station locations and delay summaries…",
   "stationError": "The map data could not be loaded. Please reload the page.",
   "delayMapTitle": "Average delays by area",
-  "selectedCell": "AREA PROFILE",
   "noMeasurements": "No measured delays",
   "measuredStops": "Measured train stops",
   "measuredStations": "Stations with measured delays",
@@ -15,7 +14,6 @@
   "gridNote": "Equal-area grid · {{side}} km sides · ≈ {{area}} km² each",
   "coverageNote": "Bins describe the currently filtered mapped stations. Empty areas have no mapped observations; outlined bins have no measured delays.",
   "dataSource": "Data: Deutsche Bahn · CC BY 4.0 · piebro/deutsche-bahn-data",
-  "hourlyDetails": "Selected hour · {{range}}",
   "fullPeriodDetails": "The following counts and rates describe the selected months, weekdays and services.",
   "hourlyApproximateNote": "Means are approximate because this export contains rounded service-type averages.",
   "binTitle": "Bin {{id}} · {{side}} km",
@@ -24,5 +22,16 @@
   "selectionHint": "The grids cover the full mapped network. Zooming preserves the selected stations and their linked chart profile. The dashed outline marks the selected bin; new bin colours describe all stations in each current cell.",
   "preservedSelection": "Selection kept: this {{side}} km bin’s stations still drive the charts. Select a new bin to change the group.",
   "periodDetails": "Selected period",
-  "dataPeriod": "Dataset coverage"
+  "dataPeriod": "Dataset coverage",
+  "trayStationCount_one": "{{count}} station",
+  "trayStationCount_other": "{{count}} stations",
+  "backToArea": "Back to area",
+  "hideDetails": "Hide details",
+  "stationsAndDetails": "Stations & details",
+  "stationDetails": "Station details",
+  "clearSelection": "Clear selection",
+  "trayMeanDelay": "Mean delay",
+  "trayHour": "Selected hour",
+  "trayStation": "Station",
+  "additionalDetails": "Additional information"
 }

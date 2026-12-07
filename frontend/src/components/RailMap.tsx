@@ -1,3 +1,4 @@
+import { MapDetailsTray } from './MapDetailsTray'
 import { ChartHeader } from './ChartHeader'
 import { DelayLegend } from './DelayLegend'
 import { useEffect, useMemo, useRef, useState } from 'react'
@@ -15,7 +16,8 @@ import type { RailStation } from '../data/railMapData'
 import type { prepareRailMap } from '../data/railMapData'
 import { hourRange, numberFormatter } from '../data/formatting'
 import { refreshCell } from '../data/linkedHourly'
-import type { MapSelection, ZoomGrids, resolveMapSelection } from '../data/mapSelection'
+import { resolveMapSelection } from '../data/mapSelection'
+import type { MapSelection, ZoomGrids } from '../data/mapSelection'
 
 setWorkerUrl(mapWorkerUrl)
 type MapData = ReturnType<typeof prepareRailMap> & { source: string; coverageLabel: string; periodLabel: string }
@@ -39,16 +41,19 @@ export function RailMap({ data, hourlyStations, hour, approximate, selection, se
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MapLibreMap | null>(null)
   const popupRef = useRef<Popup | null>(null)
-  const panelRef = useRef<HTMLElement>(null)
+  const [returnArea, setReturnArea] = useState<{ stationId: string; area: Extract<MapSelection, { kind: 'cell' }> } | null>(null)
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
   const [side, setSide] = useState<number>(HEX_SIDE_METRES)
   const cells = useMemo(() => grids.find((grid) => grid.side === side)!.cells, [grids, side])
   const cellsById = useMemo(() => new Map(cells.map((cell) => [cell.cellId, cell])), [cells])
   const chooseCell = (id: string) => {
     const target = cellsById.get(id)
-    if (target) onSelect({ kind: 'cell', cellId: target.cellId, side })
+    if (target) { setReturnArea(null); onSelect({ kind: 'cell', cellId: target.cellId, side }) }
   }
-  const chooseStation = (id: string) => onSelect({ kind: 'station', id })
+  const chooseStation = (id: string) => {
+    setReturnArea(selection?.kind === 'cell' && selected.stationIds.includes(id) ? { stationId: id, area: selection } : null)
+    onSelect({ kind: 'station', id })
+  }
   const locale = i18n.resolvedLanguage ?? 'en'
   const count = numberFormatter(locale, 0)
   const decimal = numberFormatter(locale)
@@ -65,12 +70,11 @@ export function RailMap({ data, hourlyStations, hour, approximate, selection, se
   const latest = useRef({ t, stationText, value, count, period, side, chooseCell, chooseStation, stationById, displayCells, displayCellsById, hour, data })
   useEffect(() => { latest.current = { t, stationText, value, count, period, side, chooseCell, chooseStation, stationById, displayCells, displayCellsById, hour, data } })
 
-  useEffect(() => {
-    if (selection) {
-      panelRef.current?.focus()
-      if (panelRef.current) panelRef.current.scrollTop = 0
-    }
-  }, [selection])
+  const returnCell = returnArea ? resolveMapSelection(returnArea.area, data.stations, grids).cell : null
+  const canReturn = selection?.kind === 'station' && selection.id === returnArea?.stationId
+    && returnCell?.stations.some((item) => item.stationId === selection.id)
+  // Discard navigation history when filters/reset remove its area or station.
+  if (returnArea && !canReturn) setReturnArea(null)
 
   useEffect(() => {
     const map = mapRef.current
@@ -197,7 +201,7 @@ export function RailMap({ data, hourlyStations, hour, approximate, selection, se
     return () => { popup.remove(); observer.disconnect(); map.remove(); mapRef.current = null }
   }, [])
 
-  const closePanel = () => { onSelect(null); mapRef.current?.getCanvas().focus() }
+  const clearSelection = () => { setReturnArea(null); onSelect(null); mapRef.current?.getCanvas().focus({ preventScroll: true }) }
   return <>
     <ChartHeader title={t('delayMapTitle')} hint={t('charts:mapHintShort')}
       context={`${hourRange(hour)} · ${t('zoomScope', { side: side / 1000 })}`}
@@ -210,40 +214,21 @@ export function RailMap({ data, hourlyStations, hour, approximate, selection, se
         <a href={data.source} target="_blank" rel="noreferrer">{t('dataSource')}</a>
       </>} />
     <div className="map-legend"><DelayLegend />{side < HEX_SIDE_METRES && <span className="legend-key"><i className="rail-station-key" />{t('stationKey')}</span>}</div>
-    <div className={selection ? 'map-workspace has-selection' : 'map-workspace'}>
+    <div className="map-workspace">
       <div className="map-frame">
         <div className="rail-map" ref={containerRef} role="region" aria-label={t('delayMapTitle')} />
         {status !== 'ready' && <div className="station-status" role={status === 'error' ? 'alert' : 'status'}>{t(status === 'error' ? 'stationError' : 'loadingStations')}</div>}
       </div>
-      {(station || cell) && <aside ref={panelRef} className="station-panel" aria-labelledby="station-panel-name" tabIndex={-1}
-        onKeyDown={(event) => { if (event.key === 'Escape') closePanel() }}>
-        <div className="station-panel-header"><span>{station ? stationText('selectedStation') : t('selectedCell')}</span><button type="button" onClick={closePanel}>{stationText('closePanel')}</button></div>
-        <h2 id="station-panel-name">{station?.stationName ?? t('binTitle', { id: cell!.cellId.split('/').at(-1), side: selectedSide / 1000 })}</h2>
-        {cell && selectedSide !== side && <p className="rail-sparse-note">{t('preservedSelection', { side: selectedSide / 1000 })}</p>}
-        <h3 className="rail-hour-scope">{t('hourlyDetails', { range: hourRange(hour) })}</h3>
-        <dl className="rail-detail-metrics">
-          <div><dt>{stationText('averageDelay')}</dt><dd>{value(summary!.averageDelayMinutes)}</dd></div>
-          <div><dt>{t('measuredStops')}</dt><dd>{count.format(summary!.delayObservations)}</dd></div>
-          {cell && <div><dt>{t('measuredStations')}</dt><dd>{'measuredStationCount' in summary! ? summary.measuredStationCount : 0} / {cell.stations.length}</dd></div>}
-        </dl>
-        {station && <>
-          <h3 className="rail-hour-scope">{t('periodDetails')}</h3>
-          <p className="rail-period-note">{t('fullPeriodDetails')}</p>
-          <dl className="rail-detail-metrics">
-            <div><dt>{stationText('observations')}</dt><dd>{count.format(station.observations)}</dd></div>
-            <div><dt>{stationText('overFive')}</dt><dd>{station.delayedOverFivePercent == null ? '—' : `≈ ${decimal.format(station.delayedOverFivePercent)}%`}</dd></div>
-            <div><dt>{stationText('cancellation')}</dt><dd>{station.cancelledPercent == null ? '—' : `≈ ${decimal.format(station.cancelledPercent)}%`}</dd></div>
-            <div><dt>{t('evaIds')}</dt><dd>{station.evas.join(', ')}</dd></div>
-            <div><dt>{t('trainTypes')}</dt><dd>{station.trainTypes.join(', ') || '—'}</dd></div>
-          </dl>
-        </>}
-        {station && <p>{t('coordinates', { latitude: station.latitude.toFixed(4), longitude: station.longitude.toFixed(4) })}</p>}
-        {cell && <><h3>{t('stationsInCell')}</h3><ul className="rail-cell-stations">{cell.stations.map((item) => <li key={item.stationId}>
-          <button type="button" onClick={() => chooseStation(item.stationId)}>{item.stationName}</button>
-        </li>)}</ul></>}
-        {station && <button type="button" className="rail-parent-cell" onClick={() => chooseCell(cells.find((item) => item.stations.some((entry) => entry.stationId === station.stationId))!.cellId)}>{t('viewCell')}</button>}
-      </aside>}
     </div>
+    {summary && (station || cell) && <MapDetailsTray key={station ? `station:${station.stationId}` : cell!.cellId}
+      station={station} cell={cell} summary={summary} hourlyStations={stationById}
+      hour={hour} period={period} selectedSide={selectedSide} visibleSide={side} approximate={approximate}
+      onStation={chooseStation} onClear={clearSelection}
+      onBack={canReturn ? () => { onSelect(returnArea!.area); setReturnArea(null) } : undefined}
+      onViewCell={station ? () => {
+        const containing = cells.find((item) => item.stations.some((entry) => entry.stationId === station.stationId))
+        if (containing) chooseCell(containing.cellId)
+      } : undefined} />}
 
   </>
 }

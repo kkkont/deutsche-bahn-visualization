@@ -44,3 +44,22 @@ and its original resolution. `resolveMapSelection` derives the active membership
 for every linked view. Filtered-out selections are discarded before child views
 render, without synchronization effects or map-to-page scope feedback. Camera
 zoom remains local to the map and cannot replace the selected bin's resolution.
+
+## Docked map details
+
+The inspector sits below the map rather than covering geographic marks. A new
+selection starts with a compact summary; Stations & details expands a scrollable
+body (144 px maximum) with a sticky table header. Rows show each station’s mean
+delay and measured-stop count for the selected hour. Missing delay measurements
+remain explicit and are never displayed as zero.
+
+Hide details and Escape collapse the body without changing selection. Clear
+selection is a separate action. A station inspected from an area offers Back to
+area, restoring the original bin identity and resolution. Filtered-out selections
+and return destinations are discarded. Additional information contains secondary
+identifiers, coordinates and full-period metrics.
+
+The map instance stays mounted, using its existing ResizeObserver without fitting
+the camera to the selection. Desktop expansion uses map height; phone layouts let
+the card grow to preserve at least 240 px of map. Both themes use the same tray
+structure and selection behaviour.
