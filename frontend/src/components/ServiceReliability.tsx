@@ -7,10 +7,9 @@ import { reliabilityColor } from '../data/delayColors'
 
 import { hourRange, numberFormatter } from '../data/formatting'
 
-export function ServiceReliability({ data, scopeLabel, periodLabel, hour, selectedCategory, hasFilter, compareAllGroups, onCompare, onGroup, onClear }: {
+export function ServiceReliability({ data, scopeLabel, periodLabel, hour, selectedCategory, hasFilter, onGroup, onClear }: {
   data: ReliabilityData; scopeLabel: string; periodLabel: string; hour: number;
   selectedCategory: ServiceCategory | null; hasFilter: boolean;
-  compareAllGroups: boolean; onCompare: (value: boolean) => void;
   onGroup: (group: ServiceGroup) => void; onClear: () => void;
 }) {
   const { t, i18n } = useTranslation('charts')
@@ -30,17 +29,12 @@ export function ServiceReliability({ data, scopeLabel, periodLabel, hour, select
   return <section className="service-reliability" aria-labelledby={titleId}>
     <ChartHeader titleId={titleId} title={t('reliabilityTitle')} hint={t('reliabilityClick')}
       context={range} controls={<>
-        <label className="reliability-compare" title={t(hasFilter ? 'reliabilityComparisonNote' : 'reliabilityAlreadyAll')}>
-          <input type="checkbox" checked={compareAllGroups} disabled={!hasFilter}
-            onChange={(event) => onCompare(event.target.checked)} />{t('reliabilityCompareAll')}
-        </label>
         {hasFilter && <button className="chart-clear" type="button" onClick={onClear}>{t('filterAllServices')}</button>}
       </>}
       help={<>
-        <p>{t('reliabilityOverviewHint')}</p><p>{t('reliabilityHint')}</p><p>{t('reliabilityTiming')}</p><p>{t('reliabilityContext')}</p><p>{t('reliabilityColorMeaning')}</p>
+        <p>{t('reliabilityDescription')}</p><p>{t('reliabilityContext')}</p><p>{t('reliabilityHint')}</p>
         {data.outsideFilter && <p>{t('reliabilityOutsideFilter')}</p>}
-        {!data.unavailable && <p>{t('reliabilityCoverage', { range, bus: count.format(data.outside.busReplacement), unknown: count.format(data.outside.unclassified), total: count.format(data.outside.observations) })}</p>}
-        <p>{t('reliabilityMissing')}</p>
+        {!data.unavailable && (data.outside.busReplacement > 0 || data.outside.unclassified > 0) && <p>{t('reliabilityCoverage', { bus: count.format(data.outside.busReplacement), unknown: count.format(data.outside.unclassified) })}</p>}
       </>} />
     <p className="sr-only">{context}</p>
     <div className="reliability-legend chart-legend"><p className="legend-metric">{t('reliabilityMetric')}</p><span><i className="reliability-local-key" />{t(comparing ? 'reliabilityScope' : 'reliabilityNetwork')}</span>{comparing && <span><i className="reliability-reference-key" />{t('reliabilityReference')}</span>}<div className="frequency-legend-scale delay-legend-scale" aria-label={t('reliabilityMetric')}><i /><div>{[0, 50, 100].map((value) => <span key={value}>{value}%</span>)}</div></div><span className="sr-only">{t('reliabilityPlaybackNote', { range })}</span></div>

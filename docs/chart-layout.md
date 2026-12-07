@@ -22,19 +22,19 @@ per row. Circle/diamond comparisons appear only for an explicit area selection. 
 labels and distinct symbols support the colours. This layout does not change
 any aggregation, service grouping, filter or playback behavior.
 
-The full area/period summary remains in the toolbar; details and accessible
+The shared area summary remains in the toolbar; the redundant top-centre month range is omitted; details and accessible
 context retain it without repeating it visually in every panel. Map credits
 remain collapsed behind their native information control. Method/source content
 is in the map Help panel; the clock Help does not duplicate that content.
 
-Reset filters is grouped beside the weekdays with a separate Reset label. It
+Reset filters sits on the same line as Play day and Speed, with a separate Reset label. It
 cancels pending period requests and restores all months, all weekdays, all
-services, network scope and the default comparison preference. It clears picker
+services and network scope. It clears picker
 searches and pauses playback, while retaining the hour, playback speed, chart
-view and map camera. Desktop playback sits alongside the station/service
-selectors. At narrower widths the cards stack earlier to protect label space.
+view and map camera. Playback and Reset sit alongside Months and Day of week, below the station/service
+selectors. The blue Play day button has a play/pause icon for visibility. At narrower widths the cards stack earlier to protect label space.
 
-Filter groups share a 24 px horizontal gap. The Play day / Speed controls form
+Filter groups share a 24 px horizontal gap. The Play day / Speed / Reset controls form
 one group and use the same smaller 6 px internal gap as the calendar options.
 
 The station-marker key is shown only when the current zoom resolution displays

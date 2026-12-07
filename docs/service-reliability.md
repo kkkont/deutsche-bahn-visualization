@@ -40,20 +40,18 @@ they do not describe unique train journeys, passengers or cancellation frequency
   membership; the mapped-network reference stays geographically fixed.
 - Clicking a row selects its shared service group in the filters, map and hourly
   chart. Clicking the selected group again or **All services** clears that filter.
-- The chart follows the service filter by default: Night services shows only the
-  Night services row. **Compare all groups** explicitly restores the eight groups
-  as context without changing the map filter. Other row labels are dimmed; dot
-  opacity remains unchanged so quantitative colours keep their meaning. Within an
-  active group, individually selected raw codes restrict both local and reference
-  dots, so ICE-only does not compare against ICE+ice. The comparison preference
-  stays set until the user changes it.
+- All eight rail groups stay visible. Service filters highlight matching rows;
+  other row labels remain dimmed as comparison context. Dot opacity stays unchanged
+  so quantitative colours retain their meaning. Within an active group, selected
+  raw codes restrict both local and reference dots, so ICE-only does not compare
+  against ICE+ice. No comparison toggle is needed.
 - The map continues its existing behaviour of updating a selected bin's membership
   when service/period filters change. The reliability panel uses that membership.
 - Rows without local measured stops remain inspectable but cannot activate a filter
   from the plot. A missing local dot does not remove a valid reference dot.
-- Bus/replacement and unclassified-only filters show an explanatory message with
-  no rail rows by default. Compare all groups can reveal rail context. The method
-  disclosure reports the excluded observed-stop counts separately.
+- Bus/replacement and unclassified-only filters leave all eight rail rows visible
+  as context, with none highlighted. Help explains this and reports the excluded
+  observed-stop counts separately.
 
 The fixed row order and fixed percentage domain remain stable through filtering.
 The eight groups and additional categories use `serviceGroups.ts`; no chart-specific

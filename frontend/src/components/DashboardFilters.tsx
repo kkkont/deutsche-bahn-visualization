@@ -1,4 +1,5 @@
 import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import type { ReactNode } from 'react'
 import { useTranslation } from 'react-i18next'
 import { calendarMonthGroups, toggleCalendarMonth } from '../data/dashboardFilters'
 import { classifyService, SERVICE_CATEGORIES, SERVICE_GROUPS, servicesInCategory } from '../data/serviceGroups'
@@ -18,13 +19,13 @@ export interface DashboardFiltersProps {
   onMonths: (months: string[]) => void
   weekday: number | null
   onWeekday: (weekday: number | null) => void
-  onReset: () => void
+  actions: ReactNode
   loadingMonths: boolean
 }
 
 export function DashboardFilters({
   stations, stationId, onStation, services, selectedServices, onServices, selectedCategory, onCategory,
-  months, selectedMonths, onMonths, weekday, onWeekday, loadingMonths, onReset,
+  months, selectedMonths, onMonths, weekday, onWeekday, loadingMonths, actions,
 }: DashboardFiltersProps) {
   const { t, i18n } = useTranslation('charts')
   const id = useId()
@@ -224,11 +225,8 @@ export function DashboardFilters({
           })}
         </div>
       </fieldset>
-      <div className="dashboard-reset-control">
-        <span className="dashboard-filter-label">{t('resetLabel')}</span>
-        <button type="button" className="reset-filters" onClick={onReset} title={t('resetFiltersHint')}>{t('resetFilters')}</button>
       </div>
-      </div>
+      {actions}
     </div>
   </div>
 }

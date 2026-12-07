@@ -31,7 +31,6 @@ function App() {
   useEffect(() => applyAppearance(appearance), [appearance])
   const [playing, setPlaying] = useState(false)
   const [chartView, setChartView] = useState<'line' | 'clock'>('line')
-  const [compareAllGroups, setCompareAllGroups] = useState(false)
   const [speed, setSpeed] = useState(1)
   const [selection, setSelection] = useState<MapSelection>(null)
   const [filtersReset, setFiltersReset] = useState(0)
@@ -122,7 +121,6 @@ function App() {
     setMonthError(null)
     setServices([])
     setServiceCategory(null)
-    setCompareAllGroups(false)
     setSelection(null)
     setFiltersReset((value) => value + 1)
     setPlaying(false)
@@ -159,8 +157,8 @@ function App() {
   const reliability = useMemo(() => loaded && reliabilityHours ? summarizeServiceReliability(reliabilityHours[hour],
     loaded.locations.features.map((feature) => feature.properties.id),
     selected.selection ? selected.stationIds : null,
-    hasServiceFilter ? activeServices : null, compareAllGroups) : null,
-  [loaded, reliabilityHours, hour, selected, hasServiceFilter, activeServices, compareAllGroups])
+    hasServiceFilter ? activeServices : null) : null,
+  [loaded, reliabilityHours, hour, selected, hasServiceFilter, activeServices])
   const chooseHour = useCallback((next: number) => { setPlaying(false); setHour(next) }, [])
   const togglePlaying = useCallback(() => setPlaying((value) => !value), [])
   const playback = { playing, speed, onPlaying: togglePlaying, onSpeed: setSpeed }
@@ -225,7 +223,6 @@ function App() {
       {failed ? <p role="alert">{t('dataError')}</p> : !model || !clockData ? <p role="status">{t('loading')}</p> : <>
         <section className="dashboard-toolbar" aria-label={chartText('dashboardFilters')}>
           <div className="dashboard-context"><strong>{scopeLabel}</strong>
-            <span className="dashboard-period-summary">{formatMonths(activeMonths, i18n.resolvedLanguage ?? 'en')}</span>
             <p>{chartText('typicalDayShort')}</p></div>
           <div className="dashboard-filter-row">
             <DashboardFilters key={filtersReset} stations={model.stations} stationId={stationId} onStation={(id) => setSelection(id ? { kind: 'station', id } : null)}
@@ -234,10 +231,18 @@ function App() {
               onServices={(values) => { setServiceCategory(null); setServices(values) }}
               months={loaded?.dataset.months ?? []} selectedMonths={selectedMonths} onMonths={(months) => void changePeriod(months, selectedWeekday)}
               weekday={selectedWeekday} onWeekday={(weekday) => void changePeriod(selectedMonths, weekday)}
-              loadingMonths={loadingMonths} onReset={resetFilters} />
-            <div className="dashboard-actions">
-              <PlaybackControls {...playback} />
-            </div>
+              loadingMonths={loadingMonths} actions={
+                <div className="dashboard-actions">
+                  <PlaybackControls {...playback} />
+                  <div className="dashboard-reset-control">
+                    <span className="dashboard-filter-label">{chartText('resetLabel')}</span>
+                    <button type="button" className="reset-filters" aria-label={chartText('resetFilters')} onClick={resetFilters} title={chartText('resetFiltersHint')}>
+                      <span className="reset-full-label">{chartText('resetFilters')}</span>
+                      <span className="reset-compact-label" aria-hidden="true">{chartText('resetLabel')}</span>
+                    </button>
+                  </div>
+                </div>
+              } />
           </div>
           {monthError && <p role="alert">{chartText(monthError === 'weekday' ? 'weekdayLoadError' : 'monthLoadError')}</p>}
         </section>
@@ -253,7 +258,6 @@ function App() {
           </section>
           {reliability && <ServiceReliability data={reliability} scopeLabel={reliabilityScopeLabel}
             periodLabel={model.periodLabel} hour={hour} selectedCategory={serviceCategory} hasFilter={hasServiceFilter}
-            compareAllGroups={compareAllGroups} onCompare={setCompareAllGroups}
             onGroup={(category) => { setServiceCategory(category); setServices([]) }}
             onClear={() => { setServiceCategory(null); setServices([]) }} />}
         </section>
