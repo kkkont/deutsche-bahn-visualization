@@ -80,7 +80,7 @@
   "reliabilityAxis": "Measured stops delayed (%)",
   "reliabilityClick": "Click a train type to filter.",
   "reliabilityHint": "Click a row to filter; click again to clear. Hover for counts. A dash means no measurements.",
-  "reliabilityContext": "Circles show the selected area; grey diamonds show the network. With no area selected, circles show the network. Values follow the selected hour and calendar filters.",
+  "reliabilityContext": "Circles and the right-hand percentages show the selected area; grey diamonds show the network. With no area selected, circles and percentages show the network. Values follow the selected hour and calendar filters.",
   "reliabilityCoverage": "Outside rail groups: {{bus}} bus/replacement · {{unknown}} unclassified stops.",
   "reliabilityOutsideFilter": "This service is outside the rail groups; rows show comparison context.",
   "reliabilityCodes": "Included codes here: {{codes}}",
@@ -110,5 +110,11 @@
   "reliabilityNetworkRow": "{{group}} · {{range}}: mapped network {{value}}",
   "reliabilityNetworkSummary": "Mapped network: {{value}}",
   "resetLabel": "Reset",
-  "reliabilityDescription": "Dots show measured stops more than 5 minutes late (%). Further right and darker brown mean more frequent delays."
+  "reliabilityDescription": "Dots show measured stops more than 5 minutes late (%). Teal is below the network rate; red is above it. Grey means equal rates or no comparison.",
+  "reliabilityLower": "Below network",
+  "reliabilityHigher": "Above network",
+  "reliabilityAreaColumn": "Area %",
+  "reliabilityNetworkColumn": "Network %",
+  "reliabilityAreaColumnHint": "Current area: measured stops more than 5 minutes late (%)",
+  "reliabilityNetworkColumnHint": "Mapped network: measured stops more than 5 minutes late (%)"
 }

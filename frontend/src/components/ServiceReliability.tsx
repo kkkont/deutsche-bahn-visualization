@@ -3,7 +3,7 @@ import { useId, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { ServiceReliability as ReliabilityData, ReliabilityTotal } from '../data/serviceReliability'
 import type { ServiceCategory, ServiceGroup } from '../data/serviceGroups'
-import { reliabilityColor } from '../data/delayColors'
+import { compareReliabilityRates } from '../data/serviceReliability'
 
 import { hourRange, numberFormatter } from '../data/formatting'
 
@@ -37,12 +37,24 @@ export function ServiceReliability({ data, scopeLabel, periodLabel, hour, select
         {!data.unavailable && (data.outside.busReplacement > 0 || data.outside.unclassified > 0) && <p>{t('reliabilityCoverage', { bus: count.format(data.outside.busReplacement), unknown: count.format(data.outside.unclassified) })}</p>}
       </>} />
     <p className="sr-only">{context}</p>
-    <div className="reliability-legend chart-legend"><p className="legend-metric">{t('reliabilityMetric')}</p><span><i className="reliability-local-key" />{t(comparing ? 'reliabilityScope' : 'reliabilityNetwork')}</span>{comparing && <span><i className="reliability-reference-key" />{t('reliabilityReference')}</span>}<div className="frequency-legend-scale delay-legend-scale" aria-label={t('reliabilityMetric')}><i /><div>{[0, 50, 100].map((value) => <span key={value}>{value}%</span>)}</div></div><span className="sr-only">{t('reliabilityPlaybackNote', { range })}</span></div>
+    <div className="reliability-legend chart-legend">
+      <p className="legend-metric">{t('reliabilityMetric')}</p>
+      {comparing ? <>
+        <span><i className="reliability-local-key" data-comparison="lower" />{t('reliabilityLower')}</span>
+        <span><i className="reliability-local-key" data-comparison="higher" />{t('reliabilityHigher')}</span>
+        <span><i className="reliability-reference-key" />{t('reliabilityReference')}</span>
+      </> : <span><i className="reliability-local-key" />{t('reliabilityNetwork')}</span>}
+      <span className="sr-only">{t('reliabilityPlaybackNote', { range })}</span>
+    </div>
     {data.groups.length ? <>
+    <div className="reliability-columns" title={t(comparing ? 'reliabilityAreaColumnHint' : 'reliabilityNetworkColumnHint')}>
+      <span /><span /><span className="reliability-value-heading"><i className="reliability-local-key" data-comparison={comparing ? 'split' : undefined} aria-hidden="true" />{t(comparing ? 'reliabilityAreaColumn' : 'reliabilityNetworkColumn')}</span>
+    </div>
     <div className="reliability-rows" aria-describedby={axisId}>
       {data.groups.map((group) => {
         const active = selectedCategory === group.id || data.activeGroups.includes(group.id)
         const local = group.local.percent, reference = group.reference.percent
+        const comparison = compareReliabilityRates(local, comparing ? reference : null)
         return <button type="button" className={`reliability-row${hasFilter && !active ? ' reliability-context' : ''}`}
           key={group.id} aria-pressed={active} aria-disabled={local === null}
           aria-label={comparing ? t('reliabilityRow', { group: t(`serviceGroups.${group.id}`), range, local: rate(group.local), reference: rate(group.reference) }) : t('reliabilityNetworkRow', { group: t(`serviceGroups.${group.id}`), range, value: rate(group.local) })}
@@ -59,9 +71,9 @@ export function ServiceReliability({ data, scopeLabel, periodLabel, hour, select
             {[0, 25, 50, 75, 100].map((tick) => <i key={tick} className="reliability-grid" style={{ left: `${tick}%` }} />)}
             {comparing && local !== null && reference !== null && <i className="reliability-connector" style={{ left: `${Math.min(local, reference)}%`, width: `${Math.abs(local - reference)}%` }} />}
             {comparing && reference !== null && <i className="reliability-reference-dot" style={{ left: `${reference}%` }} />}
-            {local !== null && <i className="reliability-local-dot" style={{ left: `${local}%`, backgroundColor: reliabilityColor(local) }} />}
+            {local !== null && <i className="reliability-local-dot" data-comparison={comparison} style={{ left: `${local}%` }} />}
           </span>
-          <span className="reliability-value">{local === null ? '—' : rate(group.local)}</span>
+          <span className="reliability-value" title={`${t(comparing ? 'reliabilityScope' : 'reliabilityNetwork')}: ${rate(group.local)}`}>{local === null ? '—' : rate(group.local)}</span>
         </button>
       })}
       {data.groups.length === 1 && <p className="reliability-single-summary">{comparing ? t('reliabilitySingleSummary', {

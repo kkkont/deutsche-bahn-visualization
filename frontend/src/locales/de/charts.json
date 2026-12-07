@@ -80,7 +80,7 @@
   "reliabilityAxis": "Gemessene Halte verspätet (%)",
   "reliabilityClick": "Zugtyp anklicken, um zu filtern.",
   "reliabilityHint": "Zeile anklicken zum Filtern, erneut zum Aufheben. Hover zeigt Anzahlen. Ein Strich bedeutet keine Messungen.",
-  "reliabilityContext": "Kreise zeigen das gewählte Gebiet, graue Rauten das Netz. Ohne Gebietsauswahl zeigen Kreise das Netz. Werte folgen der gewählten Stunde und den Kalenderfiltern.",
+  "reliabilityContext": "Kreise und Prozentwerte rechts zeigen das gewählte Gebiet, graue Rauten das Netz. Ohne Gebietsauswahl zeigen Kreise und Prozentwerte das Netz. Werte folgen der gewählten Stunde und den Kalenderfiltern.",
   "reliabilityCoverage": "Außerhalb der Bahngruppen: {{bus}} Bus-/Ersatzverkehr · {{unknown}} nicht zugeordnete Halte.",
   "reliabilityOutsideFilter": "Diese Verkehrsart liegt außerhalb der Bahngruppen; die Zeilen dienen als Vergleich.",
   "reliabilityCodes": "Enthaltene Kürzel im Gebiet: {{codes}}",
@@ -110,5 +110,11 @@
   "reliabilityNetworkRow": "{{group}} · {{range}}: kartiertes Netz {{value}}",
   "reliabilityNetworkSummary": "Kartiertes Netz: {{value}}",
   "resetLabel": "Zurücksetzen",
-  "reliabilityDescription": "Punkte zeigen gemessene Halte mit mehr als 5 Minuten Verspätung (%). Weiter rechts und dunkleres Braun bedeuten häufigere Verspätungen."
+  "reliabilityDescription": "Punkte zeigen gemessene Halte mit mehr als 5 Minuten Verspätung (%). Türkis liegt unter dem Netzanteil, Rot darüber. Grau bedeutet gleiche Anteile oder keinen Vergleich.",
+  "reliabilityLower": "Unter Netzanteil",
+  "reliabilityHigher": "Über Netzanteil",
+  "reliabilityAreaColumn": "Gebiet %",
+  "reliabilityNetworkColumn": "Netz %",
+  "reliabilityAreaColumnHint": "Aktuelles Gebiet: gemessene Halte mit mehr als 5 Minuten Verspätung (%)",
+  "reliabilityNetworkColumnHint": "Kartiertes Netz: gemessene Halte mit mehr als 5 Minuten Verspätung (%)"
 }

@@ -1,6 +1,6 @@
 # Train-type reliability comparison
 
-The lower-right panel compares eight shared rail groups. YlOrBr-coloured circles represent
+The lower-right panel compares eight shared rail groups. Circles represent
 the selected map station/cluster; without an explicit map selection they represent
 all mapped stations. In the network overview, each row shows only one coloured
 circle, labelled Mapped network. Selecting a station/cluster adds hollow grey
@@ -64,10 +64,19 @@ The visible title is **Delay frequency by train type**. A shared header places
 Help at the top right and the interaction hint below the title. The percentage
 metric and legend precede the plot; see [chart layout rationale](chart-layout.md).
 
-Local circles use Tol YlOrBr on a fixed **0–100%** domain. The colour ramp shares
-the percentage axis; higher percentages are browner. This differs from the map
-legend, which encodes mean delay in **minutes, 0–20+**. The map legend and its
-colours are unchanged. Network reference diamonds appear only for an explicit station/cluster selection and stay grey.
+With a geographic selection, local circles are teal (`#02818a`) when the local
+rate is below the network reference and red (`#e31a1c`) when it is above. Equal
+rates, a missing reference, and network-only views use neutral grey. Comparisons
+use raw percentages, including valid zero rates; missing measurements remain absent.
+Grey diamonds identify the network reference, and horizontal position independently
+shows which rate is larger. The 0–100% axis stays fixed. The map and hourly charts
+retain their YlOrBr mean-delay scale in minutes.
+
+A compact **Area %** header identifies the right-hand values as the local circles’
+rates. With no geographic selection it changes to **Network %**. A circle symbol
+connects the column visually to the plotted circles. Value tooltips and accessible
+row names identify the population explicitly; network rates and percentage-point
+differences remain in the detailed tooltip.
 The metric title and selected hour stay visible; the common toolbar names the area and period. With one group shown, a sentence gives the network rate or both percentages when comparing an area.
 
 ## Details and accessibility

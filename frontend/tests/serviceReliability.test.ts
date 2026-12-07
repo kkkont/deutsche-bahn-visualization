@@ -1,6 +1,6 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import { indexReliabilityHours, summarizeServiceReliability } from '../src/data/serviceReliability.ts'
+import { compareReliabilityRates, indexReliabilityHours, summarizeServiceReliability } from '../src/data/serviceReliability.ts'
 import type { HourPoint } from '../src/data/types.ts'
 
 const row = (stationId: string, type: string, measured: number, delayed: number): HourPoint => ({
@@ -88,4 +88,18 @@ test('changing the indexed hour updates both local and network rates without mix
   assert.equal(summarizeServiceReliability(indexed[0], ['a', 'b'], ['a'], null).groups[0].local.percent, null)
   assert.equal(indexed.flat().length, rows.length)
   assert.equal(indexReliabilityHours([...rows, { ...rows[0], hour: 24 }]).flat().length, rows.length)
+})
+
+
+test('comparison colours distinguish lower, higher, equal and missing rates without treating zero as missing', () => {
+  assert.equal(compareReliabilityRates(20, 40), 'lower')
+  assert.equal(compareReliabilityRates(40, 20), 'higher')
+  assert.equal(compareReliabilityRates(0, 40), 'lower')
+  assert.equal(compareReliabilityRates(40, 0), 'higher')
+  assert.equal(compareReliabilityRates(0, 0), 'neutral')
+  assert.equal(compareReliabilityRates(40, 40), 'neutral')
+  assert.equal(compareReliabilityRates(null, 40), 'neutral')
+  assert.equal(compareReliabilityRates(40, null), 'neutral')
+  assert.equal(compareReliabilityRates(null, null), 'neutral')
+  assert.equal(compareReliabilityRates(39.999, 40), 'lower', 'compare unrounded values, like the dot positions')
 })
