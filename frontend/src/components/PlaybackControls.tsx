@@ -28,7 +28,6 @@ export function PlaybackControls({ playing, speed, onPlaying, onSpeed }: Playbac
   }
 
   return <div className="linked-playback">
-    <button type="button" onClick={onPlaying} aria-pressed={playing}><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" focusable="false">{playing ? <path fill="currentColor" d="M2 1h3v10H2zM7 1h3v10H7z" /> : <path fill="currentColor" d="M2 1v10l9-5z" />}</svg>{t(playing ? 'pauseDay' : 'playDay')}</button>
     <div className="dashboard-filter-field playback-speed-field">
       <span id={`${id}-label`} className="dashboard-filter-label">{t('playSpeed')}</span>
       <details className="dashboard-filter-picker" ref={picker} onKeyDown={(event) => {
@@ -49,5 +48,6 @@ export function PlaybackControls({ playing, speed, onPlaying, onSpeed }: Playbac
         </div>
       </details>
     </div>
+    <button type="button" onClick={onPlaying} aria-pressed={playing}><svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true" focusable="false">{playing ? <path fill="currentColor" d="M2 1h3v10H2zM7 1h3v10H7z" /> : <path fill="currentColor" d="M2 1v10l9-5z" />}</svg>{t(playing ? 'pauseDay' : 'playDay')}</button>
   </div>
 }

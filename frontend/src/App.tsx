@@ -1,3 +1,6 @@
+import type { CSSProperties } from 'react'
+import { playbackTransitionMs } from './data/playback'
+import { useReducedMotion } from './hooks/useReducedMotion'
 import { applyAppearance, initialAppearance } from './data/appearance'
 import type { Appearance } from './data/appearance'
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react'
@@ -31,6 +34,8 @@ function App() {
   const [playing, setPlaying] = useState(false)
   const [chartView, setChartView] = useState<'line' | 'clock'>('line')
   const [speed, setSpeed] = useState(1)
+  const reducedMotion = useReducedMotion()
+  const transitionDuration = playing ? playbackTransitionMs(speed, reducedMotion) : 0
   const [selection, setSelection] = useState<PointSelection>(null)
   const [filtersReset, setFiltersReset] = useState(0)
   const [services, setServices] = useState<string[]>([])
@@ -229,7 +234,6 @@ function App() {
                 <div className="dashboard-actions">
                   <PlaybackControls {...playback} />
                   <div className="dashboard-reset-control">
-                    <span className="dashboard-filter-label">{chartText('resetLabel')}</span>
                     <button type="button" className="reset-filters" aria-label={chartText('resetFilters')} onClick={resetFilters} title={chartText('resetFiltersHint')}>
                       <span className="reset-full-label">{chartText('resetFilters')}</span>
                       <span className="reset-compact-label" aria-hidden="true">{chartText('resetLabel')}</span>
@@ -240,9 +244,10 @@ function App() {
           </div>
           {monthError && <p role="alert">{chartText(monthError === 'weekday' ? 'weekdayLoadError' : 'monthLoadError')}</p>}
         </section>
-        <section className="station-map-dashboard" aria-label={chartText('linkedPlayback')}>
+        <section className="station-map-dashboard" data-playing={transitionDuration > 0 ? 'true' : undefined}
+          data-hour-wrap={hour === 0 ? 'true' : undefined} style={{ '--playback-duration': `${transitionDuration}ms` } as CSSProperties} aria-label={chartText('linkedPlayback')}>
           <section className="linked-map-view" aria-label={t('common:title')}>
-            <RailMap data={model} hourlyStations={stationHours[hour]} hour={hour} approximate={approximate}
+            <RailMap transitionDuration={transitionDuration} data={model} hourlyStations={stationHours[hour]} hour={hour} approximate={approximate}
               selection={selected.selection} selected={selected} onSelect={setSelection} />
           </section>
           <section className="linked-chart-panel" aria-label={chartText('hourlyViews')}>
