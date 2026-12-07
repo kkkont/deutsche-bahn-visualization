@@ -99,7 +99,7 @@
   "chartHelpFor": "Hilfe zu {{title}}",
   "lineViewShort": "Linie",
   "clockViewShort": "Uhr",
-  "mapHintShort": "Gebiet oder Bahnhof per Klick erkunden.",
+  "mapHintShort": "Gruppe oder Bahnhof per Klick erkunden.",
   "clockHintShort": "Stunde anklicken, um die Karte zu aktualisieren.",
   "reliabilityMetric": "Gemessene Halte mit mehr als 5 Minuten Verspätung (%)",
   "delayLegend": "Mittlere Verspätung · Minuten",

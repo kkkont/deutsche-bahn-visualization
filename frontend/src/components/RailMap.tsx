@@ -5,102 +5,96 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { AttributionControl, Map as MapLibreMap, NavigationControl, Popup, setWorkerUrl } from 'maplibre-gl'
 import type { ExpressionSpecification, GeoJSONSource } from 'maplibre-gl'
 import { useTranslation } from 'react-i18next'
+import { color as d3Color } from 'd3'
 import 'maplibre-gl/dist/maplibre-gl.css'
 import mapWorkerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?url'
 import { lockToGermany } from './germanyBounds'
 import { colorStops, DELAY_MAX_MINUTES } from '../data/delayColors'
-import { HEX_AREA_KM2, HEX_SIDE_METRES } from '../data/delayHexagons'
-import { binSideForZoom, BIN_RESOLUTIONS } from '../data/zoomBins'
-import type { DelayHexagon } from '../data/delayHexagons'
-import type { RailStation } from '../data/railMapData'
-import { OVERVIEW_HUBS } from '../data/overviewHubs'
-import type { prepareRailMap } from '../data/railMapData'
+import type { RailStation, prepareRailMap } from '../data/railMapData'
 import { hourRange, numberFormatter } from '../data/formatting'
-import { refreshCell } from '../data/linkedHourly'
-import { resolveMapSelection } from '../data/mapSelection'
-import type { MapSelection, ZoomGrids } from '../data/mapSelection'
+import { summarizeStations } from '../data/linkedHourly'
+import type { PointSelection, resolvePointSelection } from '../data/mapSelection'
 
 setWorkerUrl(mapWorkerUrl)
 type MapData = ReturnType<typeof prepareRailMap> & { source: string; coverageLabel: string; periodLabel: string }
+type ClusterSelection = Extract<PointSelection, { kind: 'cluster' }>
 
-const cellFeatures = (cells: DelayHexagon[]) => ({ type: 'FeatureCollection' as const, features: cells.map((item) => ({
-  type: 'Feature' as const, geometry: { type: 'Polygon' as const, coordinates: [item.coordinates] },
-  properties: { cellId: item.cellId, averageDelayMinutes: item.averageDelayMinutes },
-})) })
 const stationFeatures = (stations: RailStation[]) => ({ type: 'FeatureCollection' as const, features: stations.map((item) => ({
   type: 'Feature' as const, geometry: { type: 'Point' as const, coordinates: [item.longitude, item.latitude] },
-  properties: { stationId: item.stationId, stationName: item.stationName, overview: OVERVIEW_HUBS.has(item.stationId) },
+  properties: { stationId: item.stationId, stationName: item.stationName,
+    totalDelayMinutes: item.totalDelayMinutes, delayObservations: item.delayObservations },
 })) })
-const STATION_LAYERS = ['stations', 'stations-overview']
 
-export function RailMap({ data, hourlyStations, hour, approximate, selection, selected, grids, onSelect }: {
+export function RailMap({ data, hourlyStations, hour, approximate, selection, selected, onSelect }: {
   data: MapData; hourlyStations: RailStation[]; hour: number; approximate: boolean;
-  selection: MapSelection; selected: ReturnType<typeof resolveMapSelection>; grids: ZoomGrids;
-  onSelect: (selection: MapSelection) => void;
+  selection: PointSelection; selected: ReturnType<typeof resolvePointSelection>;
+  onSelect: (selection: PointSelection) => void;
 }) {
   const { t, i18n } = useTranslation('map')
   const { t: stationText } = useTranslation('stations')
   const containerRef = useRef<HTMLDivElement>(null)
   const mapRef = useRef<MapLibreMap | null>(null)
   const popupRef = useRef<Popup | null>(null)
-  const [returnArea, setReturnArea] = useState<{ stationId: string; area: Extract<MapSelection, { kind: 'cell' }> } | null>(null)
+  const revision = useRef(0)
+  const [returnCluster, setReturnCluster] = useState<{ stationId: string; cluster: ClusterSelection } | null>(null)
   const [status, setStatus] = useState<'loading' | 'ready' | 'error'>('loading')
-  const [side, setSide] = useState<number>(HEX_SIDE_METRES)
-  const cells = useMemo(() => grids.find((grid) => grid.side === side)!.cells, [grids, side])
-  const cellsById = useMemo(() => new Map(cells.map((cell) => [cell.cellId, cell])), [cells])
-  const chooseCell = (id: string) => {
-    const target = cellsById.get(id)
-    if (target) { setReturnArea(null); onSelect({ kind: 'cell', cellId: target.cellId, side }) }
-  }
-  const chooseStation = (id: string) => {
-    setReturnArea(selection?.kind === 'cell' && selected.stationIds.includes(id) ? { stationId: id, area: selection } : null)
-    onSelect({ kind: 'station', id })
-  }
+  const [clusterError, setClusterError] = useState(false)
+  // Cluster IDs are only valid for the zoom level and station set they were clicked in.
+  const [clickedCluster, setClickedCluster] = useState<{ id: number; selection: ClusterSelection; stations: RailStation[] } | null>(null)
   const locale = i18n.resolvedLanguage ?? 'en'
   const count = numberFormatter(locale, 0)
   const decimal = numberFormatter(locale)
-  const value = (mean: number | null | undefined) => mean == null ? t('noMeasurements') : `${approximate ? '≈ ' : ''}${t('charts:clockDelayValue', { value: decimal.format(mean) })}`
-  const period = data.periodLabel
-  const { station, cell } = selected
-  const selectedSide = selection?.kind === 'cell' ? selection.side : side
-  const highlightedIds = useMemo(() => station ? [station.stationId] : cell?.stations.map((item) => item.stationId) ?? [], [station, cell])
-
+  const value = (mean: number | null | undefined) => mean == null ? t('noMeasurements')
+    : `${approximate ? '≈ ' : ''}${t('charts:clockDelayValue', { value: decimal.format(mean) })}`
   const stationById = useMemo(() => new Map(hourlyStations.map((item) => [item.stationId, item])), [hourlyStations])
-  const displayCells = useMemo(() => cells.map((item) => refreshCell(item, stationById)), [cells, stationById])
-  const displayCellsById = useMemo(() => new Map(displayCells.map((item) => [item.cellId, item])), [displayCells])
-  const summary = station ? stationById.get(station.stationId)! : cell ? refreshCell(cell, stationById) : null
-  const latest = useRef({ t, stationText, value, count, period, side, chooseCell, chooseStation, stationById, displayCells, displayCellsById, hour, data })
-  useEffect(() => { latest.current = { t, stationText, value, count, period, side, chooseCell, chooseStation, stationById, displayCells, displayCellsById, hour, data } })
+  const { station, members } = selected
+  const summary = station ? stationById.get(station.stationId) : members.length ? summarizeStations(members, stationById) : null
+  const chooseStation = (id: string) => {
+    revision.current++
+    setClusterError(false)
+    setReturnCluster(selection?.kind === 'cluster' && selected.stationIds.includes(id) ? { stationId: id, cluster: selection } : null)
+    onSelect({ kind: 'station', id })
+  }
+  const chooseCluster = (id: number, stationIds: string[]) => {
+    const next: ClusterSelection = { kind: 'cluster', stationIds }
+    setClusterError(false)
+    setReturnCluster(null)
+    setClickedCluster({ id, selection: next, stations: data.stations })
+    onSelect(next)
+  }
+  const latest = useRef({ t, stationText, value, count, data, hour, hourlyStations, chooseStation, chooseCluster })
+  useEffect(() => { latest.current = { t, stationText, value, count, data, hour, hourlyStations, chooseStation, chooseCluster } })
 
-  const returnCell = returnArea ? resolveMapSelection(returnArea.area, data.stations, grids).cell : null
-  const canReturn = selection?.kind === 'station' && selection.id === returnArea?.stationId
-    && returnCell?.stations.some((item) => item.stationId === selection.id)
-  // Discard navigation history when filters/reset remove its area or station.
-  if (returnArea && !canReturn) setReturnArea(null)
+  const activeIds = useMemo(() => new Set(data.stations.map((item) => item.stationId)), [data.stations])
+  const returnIds = returnCluster?.cluster.stationIds.filter((id) => activeIds.has(id)) ?? []
+  const canReturn = selection?.kind === 'station' && selection.id === returnCluster?.stationId && returnIds.includes(selection.id)
+  if (returnCluster && !canReturn) setReturnCluster(null)
+  else if (returnCluster && returnIds.length !== returnCluster.cluster.stationIds.length)
+    setReturnCluster({ ...returnCluster, cluster: { kind: 'cluster', stationIds: returnIds } })
 
   useEffect(() => {
     const map = mapRef.current
-    if (!map?.getLayer('station-selected')) return
-    map.setFilter('station-selected', ['in', ['get', 'stationId'], ['literal', highlightedIds]])
-    map.getSource<GeoJSONSource>('selected-bin')!.setData(cellFeatures(cell ? [cell] : []))
-    map.setFilter('station-name-selected', ['==', ['get', 'stationId'], station?.stationId ?? ''])
-    map.setFilter('station-labels', ['!=', ['get', 'stationId'], station?.stationId ?? ''])
-    map.setFilter('station-labels-overview', ['all', ['==', ['get', 'overview'], true], ['!=', ['get', 'stationId'], station?.stationId ?? '']])
-  }, [highlightedIds, cell, station, status])
-
-  useEffect(() => {
-    const map = mapRef.current
-    if (!map?.getSource('delay-hexagons')) return
+    const source = map?.getSource<GeoJSONSource>('stations')
+    if (!source) return
+    revision.current++
     popupRef.current?.remove()
-    map.getSource<GeoJSONSource>('delay-hexagons')!.setData(cellFeatures(displayCells))
-    map.setLayoutProperty('station-labels', 'visibility', side < HEX_SIDE_METRES ? 'visible' : 'none')
-  }, [displayCells, side, status])
+    void source.setData(stationFeatures(hourlyStations)).catch((error: unknown) => {
+      if (mapRef.current === map) {
+        console.error('Could not update map stations', error)
+        setStatus('error')
+      }
+    })
+  }, [hourlyStations, status])
 
+  const highlightedClusterId = clickedCluster && clickedCluster.selection === selection
+    && clickedCluster.stations === data.stations ? clickedCluster.id : null
   useEffect(() => {
-    const source = mapRef.current?.getSource<GeoJSONSource>('stations')
-    source?.setData(stationFeatures(data.stations))
-  }, [data.stations, status])
-
+    const map = mapRef.current
+    if (!map?.getLayer('points-selected')) return
+    map.setFilter('points-selected', highlightedClusterId !== null
+      ? ['==', ['get', 'cluster_id'], highlightedClusterId]
+      : ['all', ['!', ['has', 'point_count']], ['==', ['get', 'stationId'], selection?.kind === 'station' ? selection.id : '']])
+  }, [selection, highlightedClusterId, status])
 
   useEffect(() => {
     if (!containerRef.current) return
@@ -111,11 +105,8 @@ export function RailMap({ data, hourlyStations, hour, approximate, selection, se
     })
     mapRef.current = map
     lockToGermany(map, 24, false)
-    map.on('zoom', () => setSide(binSideForZoom(map.getZoom())))
     map.addControl(new NavigationControl({ showCompass: false }), 'top-right')
     map.addControl(new AttributionControl({ compact: true }), 'bottom-right')
-    // MapLibre opens compact attribution initially. Keep its native toggle, but
-    // start closed even before asynchronous basemap/source credits arrive.
     const attribution = map.getContainer().querySelector<HTMLDetailsElement>('.maplibregl-ctrl-attrib')!
     attribution.classList.add('maplibregl-compact')
     attribution.classList.remove('maplibregl-compact-show')
@@ -123,92 +114,89 @@ export function RailMap({ data, hourlyStations, hour, approximate, selection, se
     const popup = new Popup({ closeButton: false, closeOnClick: false })
     popupRef.current = popup
     map.on('movestart', () => popup.remove())
-    const color: ExpressionSpecification = ['interpolate', ['linear'], ['coalesce', ['get', 'averageDelayMinutes'], 0]]
+    const mean: ExpressionSpecification = ['/', ['get', 'totalDelayMinutes'], ['max', ['get', 'delayObservations'], 1]]
+    const color: ExpressionSpecification = ['interpolate', ['linear'], mean]
     colorStops(DELAY_MAX_MINUTES).forEach(([value, hex]) => color.push(value, hex))
+    const outline: ExpressionSpecification = ['interpolate', ['linear'], mean]
+    colorStops(DELAY_MAX_MINUTES).forEach(([value, hex]) => outline.push(value, d3Color(hex)!.darker(0.7).formatHex()))
+    const selectedOutline: ExpressionSpecification = ['interpolate', ['linear'], mean]
+    colorStops(DELAY_MAX_MINUTES).forEach(([value, hex]) => selectedOutline.push(value, d3Color(hex)!.darker(2).formatHex()))
+    const radius: ExpressionSpecification = ['interpolate', ['linear'], ['sqrt', ['get', 'delayObservations']],
+      0, 5, 25, 9, 100, 14, 400, 22]
     map.on('load', () => {
-      map.addSource('delay-hexagons', { type: 'geojson', data: cellFeatures(latest.current.displayCells),
-        attribution: 'Train observations: Deutsche Bahn · CC BY 4.0 · piebro/deutsche-bahn-data' })
-      map.addSource('selected-bin', { type: 'geojson', data: cellFeatures([]) })
-      // Bins go beneath the basemap's labels so town names stay readable.
-      const labelLayer = map.getStyle().layers.find((layer) => layer.type === 'symbol')?.id
-      map.addLayer({ id: 'hex-fill', type: 'fill', source: 'delay-hexagons', paint: {
-        'fill-color': color, 'fill-opacity': ['case', ['==', ['get', 'averageDelayMinutes'], null], 0, 0.72],
-      } }, labelLayer)
-      map.addLayer({ id: 'hex-outline', type: 'line', source: 'delay-hexagons', paint: {
-        'line-color': '#666666', 'line-width': 1,
-      } }, labelLayer)
-      map.addLayer({ id: 'hex-missing', type: 'line', source: 'delay-hexagons',
-        filter: ['==', ['get', 'averageDelayMinutes'], null],
-        paint: { 'line-color': '#333333', 'line-width': 1.5, 'line-dasharray': [3, 2] } }, labelLayer)
-      map.addLayer({ id: 'selected-bin-outline', type: 'line', source: 'selected-bin', paint: {
-        'line-color': '#222222', 'line-width': 3, 'line-dasharray': [4, 2],
-      } }, labelLayer)
-      map.addSource('stations', { type: 'geojson', data: stationFeatures(latest.current.data.stations),
-        attribution: 'Station locations: Deutsche Bahn · CC BY 4.0 · db-stations' })
-      map.addLayer({ id: 'stations', type: 'circle', source: 'stations', minzoom: BIN_RESOLUTIONS[1].minZoom, paint: {
-        'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, 3.5, 10, 7],
-        'circle-color': '#77AADD', 'circle-stroke-color': '#222222', 'circle-stroke-width': 1,
+      map.addSource('stations', { type: 'geojson', data: stationFeatures(latest.current.hourlyStations),
+        cluster: true, clusterRadius: 20, clusterMaxZoom: 12,
+        clusterProperties: {
+          totalDelayMinutes: ['+', ['get', 'totalDelayMinutes']],
+          delayObservations: ['+', ['get', 'delayObservations']],
+        },
+        attribution: 'Train observations: Deutsche Bahn · CC BY 4.0 · piebro/deutsche-bahn-data; Station locations: db-stations' })
+      map.addLayer({ id: 'points', type: 'circle', source: 'stations', paint: {
+        'circle-radius': radius, 'circle-color': color,
+        'circle-opacity': ['case', ['==', ['get', 'delayObservations'], 0], 0, 0.9],
+        // Unmeasured points have a transparent fill, so they keep a dark outline.
+        'circle-stroke-color': ['case', ['==', ['get', 'delayObservations'], 0], '#333333', outline],
+        'circle-stroke-width': 1.5,
       } })
-      // Overview zoom shows only curated long-distance hubs as landmarks; all stations appear once bins shrink.
-      map.addLayer({ id: 'stations-overview', type: 'circle', source: 'stations', maxzoom: BIN_RESOLUTIONS[1].minZoom,
-        filter: ['==', ['get', 'overview'], true], paint: {
-          'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, 2.5, BIN_RESOLUTIONS[1].minZoom, 3.5],
-          'circle-color': '#77AADD', 'circle-stroke-color': '#222222', 'circle-stroke-width': 1,
+      map.addLayer({ id: 'points-selected', type: 'circle', source: 'stations',
+        filter: ['==', ['get', 'stationId'], ''], paint: {
+          'circle-radius': radius, 'circle-opacity': 0,
+          'circle-stroke-color': ['case', ['==', ['get', 'delayObservations'], 0], '#000000', selectedOutline],
+          'circle-stroke-width': 3,
         } })
-      map.addLayer({ id: 'station-selected', type: 'circle', source: 'stations',
-        filter: ['in', ['get', 'stationId'], ['literal', []]], paint: {
-          'circle-radius': ['interpolate', ['linear'], ['zoom'], 4, 2, BIN_RESOLUTIONS[1].minZoom - 0.01, 3, BIN_RESOLUTIONS[1].minZoom, 6.5, 10, 8.5],
-          'circle-color': '#77AADD', 'circle-opacity': 0, 'circle-stroke-color': '#222222',
-          'circle-stroke-width': ['step', ['zoom'], 1, BIN_RESOLUTIONS[1].minZoom, 2],
-        } })
-      map.addLayer({ id: 'station-labels', type: 'symbol', source: 'stations', layout: {
-        'visibility': latest.current.side < HEX_SIDE_METRES ? 'visible' : 'none',
-        'text-field': ['get', 'stationName'], 'text-size': 12,
-        'text-font': ['Open Sans Regular'], 'text-anchor': 'top', 'text-offset': [0, 0.9],
-        'text-allow-overlap': false,
-      }, paint: { 'text-color': '#222222', 'text-halo-color': '#ffffff', 'text-halo-width': 2 } })
-      map.addLayer({ id: 'station-labels-overview', type: 'symbol', source: 'stations', maxzoom: BIN_RESOLUTIONS[1].minZoom,
-        filter: ['==', ['get', 'overview'], true], layout: {
-          'text-field': ['get', 'stationName'], 'text-size': 11,
-          'text-font': ['Open Sans Regular'], 'text-anchor': 'top', 'text-offset': [0, 0.6],
-          'text-allow-overlap': false,
-        }, paint: { 'text-color': '#222222', 'text-halo-color': '#ffffff', 'text-halo-width': 2 } })
-      map.addLayer({ id: 'station-name-selected', type: 'symbol', source: 'stations',
-        filter: ['==', ['get', 'stationId'], ''], layout: {
-          'text-field': ['get', 'stationName'], 'text-size': 13,
+      map.addLayer({ id: 'cluster-count', type: 'symbol', source: 'stations', filter: ['has', 'point_count'], layout: {
+        'text-field': ['to-string', ['get', 'point_count']], 'text-size': 11,
+        'text-font': ['Open Sans Regular'], 'text-allow-overlap': true,
+      }, paint: { 'text-color': '#222222', 'text-halo-color': '#ffffff', 'text-halo-width': 1 } })
+      map.addLayer({ id: 'station-labels', type: 'symbol', source: 'stations', minzoom: 9,
+        filter: ['!', ['has', 'point_count']], layout: {
+          'text-field': ['get', 'stationName'], 'text-size': 12,
           'text-font': ['Open Sans Regular'], 'text-anchor': 'top', 'text-offset': [0, 1],
-          'text-allow-overlap': true, 'text-ignore-placement': true,
         }, paint: { 'text-color': '#222222', 'text-halo-color': '#ffffff', 'text-halo-width': 2 } })
-      // One hit test gives station markers priority over their underlying bins.
       map.on('click', (event) => {
-        const feature = map.queryRenderedFeatures(event.point, { layers: [...STATION_LAYERS, 'hex-fill'] })[0]
+        const feature = map.queryRenderedFeatures(event.point, { layers: ['points'] })[0]
         popup.remove()
         if (!feature) return
-        if (STATION_LAYERS.includes(feature.layer.id)) {
+        if (!feature.properties.cluster) {
           latest.current.chooseStation(String(feature.properties.stationId))
+          return
         }
-        else latest.current.chooseCell(String(feature.properties.cellId))
+        const currentRevision = ++revision.current
+        const source = map.getSource<GeoJSONSource>('stations')
+        if (!source) {
+          setClusterError(true)
+          return
+        }
+        void source.getClusterLeaves(Number(feature.properties.cluster_id), Number(feature.properties.point_count), 0).then((leaves) => {
+          if (currentRevision !== revision.current || mapRef.current !== map) return
+          const ids = leaves.map((leaf) => String(leaf.properties?.stationId))
+          if (!ids.length || ids.some((id) => id === 'undefined')) throw new Error('Cluster has invalid station membership')
+          latest.current.chooseCluster(Number(feature.properties.cluster_id), ids)
+        }).catch((error: unknown) => {
+          if (currentRevision !== revision.current || mapRef.current !== map) return
+          console.error('Could not select map cluster', error)
+          setClusterError(true)
+        })
       })
       map.on('mousemove', (event) => {
-        const feature = map.queryRenderedFeatures(event.point, { layers: [...STATION_LAYERS, 'hex-fill'] })[0]
+        const feature = map.queryRenderedFeatures(event.point, { layers: ['points'] })[0]
         map.getCanvas().style.cursor = feature ? 'pointer' : ''
         if (!feature) { popup.remove(); return }
         const ui = latest.current
+        const properties = feature.properties
+        const observations = Number(properties.delayObservations)
         const content = document.createElement('div')
-        const title = document.createElement('strong'), mean = document.createElement('div'), stops = document.createElement('div'), period = document.createElement('div')
-        const item = STATION_LAYERS.includes(feature.layer.id)
-          ? ui.stationById.get(String(feature.properties.stationId))
-          : ui.displayCellsById.get(String(feature.properties.cellId))
-        if (!item) return
-        title.textContent = 'stationName' in item ? item.stationName : ui.t('binTitle', { id: item.cellId.split('/').at(-1), side: ui.side / 1000 })
-        mean.textContent = `${ui.stationText('averageDelay')}: ${ui.value(item.averageDelayMinutes)}`
-        stops.textContent = `${ui.t('measuredStops')}: ${ui.count.format(item.delayObservations)}`
-        period.textContent = `${ui.period} · ${hourRange(ui.hour)}`
-        content.append(title, mean, stops, period)
+        const title = document.createElement('strong'), meanText = document.createElement('div')
+        const stops = document.createElement('div'), period = document.createElement('div')
+        title.textContent = properties.cluster
+          ? ui.t('clusterCount', { count: Number(properties.point_count) }) : String(properties.stationName)
+        meanText.textContent = `${ui.stationText('averageDelay')}: ${ui.value(observations ? Number(properties.totalDelayMinutes) / observations : null)}`
+        stops.textContent = `${ui.t('measuredStops')}: ${ui.count.format(observations)}`
+        period.textContent = `${ui.data.periodLabel} · ${hourRange(ui.hour)}`
+        content.append(title, meanText, stops, period)
         popup.setLngLat(event.lngLat).setDOMContent(content).addTo(map)
       })
       map.getCanvas().addEventListener('mouseleave', () => popup.remove())
-      setSide(binSideForZoom(map.getZoom()))
       setStatus('ready')
     })
     const observer = new ResizeObserver(() => map.resize())
@@ -216,34 +204,35 @@ export function RailMap({ data, hourlyStations, hour, approximate, selection, se
     return () => { popup.remove(); observer.disconnect(); map.remove(); mapRef.current = null }
   }, [])
 
-  const clearSelection = () => { setReturnArea(null); onSelect(null); mapRef.current?.getCanvas().focus({ preventScroll: true }) }
+  const clearSelection = () => {
+    revision.current++
+    setReturnCluster(null)
+    setClusterError(false)
+    onSelect(null)
+    mapRef.current?.getCanvas().focus({ preventScroll: true })
+  }
   return <>
     <ChartHeader title={t('delayMapTitle')} hint={t('charts:mapHintShort')}
-      context={`${hourRange(hour)} · ${t('zoomScope', { side: side / 1000 })}`}
+      context={`${hourRange(hour)} · ${t('clusterScope')}`}
       help={<>
-        <p>{t('zoomHint', { regional: BIN_RESOLUTIONS[1].minZoom, local: BIN_RESOLUTIONS[2].minZoom, count: OVERVIEW_HUBS.size })}</p>
+        <p>{t('zoomHint')}</p>
         <p>{t('selectionHint')}</p>
         <p>{t('coverageNote')} {approximate && t('hourlyApproximateNote')}</p>
-        <p>{t('gridNote', { side: side / 1000, area: count.format(Math.round(HEX_AREA_KM2 * (side / HEX_SIDE_METRES) ** 2)) })}</p>
         <p>{t('charts:typicalDayNote')}</p><p>{t('dataPeriod')}: {data.coverageLabel}</p>
         <a href={data.source} target="_blank" rel="noreferrer">{t('dataSource')}</a>
       </>} />
-    <div className="map-legend"><DelayLegend /><span className="legend-key"><i className="rail-station-key" />{t(side < HEX_SIDE_METRES ? 'stationKey' : 'stationKeyOverview', { count: OVERVIEW_HUBS.size })}</span></div>
+    <div className="map-legend"><DelayLegend /><span>{t('pointSizeKey')}</span></div>
     <div className="map-workspace">
       <div className="map-frame">
         <div className="rail-map" ref={containerRef} role="region" aria-label={t('delayMapTitle')} />
         {status !== 'ready' && <div className="station-status" role={status === 'error' ? 'alert' : 'status'}>{t(status === 'error' ? 'stationError' : 'loadingStations')}</div>}
       </div>
     </div>
-    {summary && (station || cell) && <MapDetailsTray key={station ? `station:${station.stationId}` : cell!.cellId}
-      station={station} cell={cell} summary={summary} hourlyStations={stationById}
-      hour={hour} period={period} selectedSide={selectedSide} visibleSide={side} approximate={approximate}
+    {clusterError && <p role="alert">{t('clusterError')}</p>}
+    {summary && (station || members.length > 0) && <MapDetailsTray key={station ? `station:${station.stationId}` : `cluster:${selected.stationIds.join(',')}`}
+      station={station} members={members} summary={summary} hourlyStations={stationById}
+      hour={hour} period={data.periodLabel} approximate={approximate}
       onStation={chooseStation} onClear={clearSelection}
-      onBack={canReturn ? () => { onSelect(returnArea!.area); setReturnArea(null) } : undefined}
-      onViewCell={station ? () => {
-        const containing = cells.find((item) => item.stations.some((entry) => entry.stationId === station.stationId))
-        if (containing) chooseCell(containing.cellId)
-      } : undefined} />}
-
+      onBack={canReturn ? () => { onSelect(returnCluster!.cluster); setReturnCluster(null) } : undefined} />}
   </>
 }

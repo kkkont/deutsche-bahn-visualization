@@ -1,16 +1,16 @@
 import { useEffect, useId, useRef, useState } from 'react'
 import { useTranslation } from 'react-i18next'
 import type { RailStation } from '../data/railMapData'
-import type { DelayHexagon } from '../data/delayHexagons'
+import type { summarizeStations } from '../data/linkedHourly'
 import { hourRange, numberFormatter } from '../data/formatting'
 
 /** Selection stays in App; expanding or hiding this inspector never changes it. */
-export function MapDetailsTray({ station, cell, summary, hourlyStations, hour, period, selectedSide, visibleSide, approximate,
-  onStation, onClear, onBack, onViewCell }: {
-  station: RailStation | null; cell: DelayHexagon | null; summary: RailStation | DelayHexagon;
+export function MapDetailsTray({ station, members, summary, hourlyStations, hour, period, approximate,
+  onStation, onClear, onBack }: {
+  station: RailStation | null; members: RailStation[]; summary: RailStation | ReturnType<typeof summarizeStations>;
   hourlyStations: Map<string, RailStation>; hour: number; period: string;
-  selectedSide: number; visibleSide: number; approximate: boolean;
-  onStation: (id: string) => void; onClear: () => void; onBack?: () => void; onViewCell?: () => void;
+  approximate: boolean;
+  onStation: (id: string) => void; onClear: () => void; onBack?: () => void;
 }) {
   const { t, i18n } = useTranslation('map')
   const { t: stationText } = useTranslation('stations')
@@ -21,7 +21,7 @@ export function MapDetailsTray({ station, cell, summary, hourlyStations, hour, p
   const count = numberFormatter(i18n.resolvedLanguage, 0), decimal = numberFormatter(i18n.resolvedLanguage)
   const delay = (mean: number | null | undefined) => mean == null ? t('noMeasurements')
     : `${approximate ? '≈ ' : ''}${t('charts:clockDelayValue', { value: decimal.format(mean) })}`
-  const title = station?.stationName ?? t('binTitle', { id: cell!.cellId.split('/').at(-1), side: selectedSide / 1000 })
+  const title = station?.stationName ?? t('clusterTitle')
   const hide = () => { setExpanded(false); toggle.current?.focus({ preventScroll: true }) }
   useEffect(() => { tray.current?.focus({ preventScroll: true }) }, [])
 
@@ -30,12 +30,12 @@ export function MapDetailsTray({ station, cell, summary, hourlyStations, hour, p
     <div className="map-tray-summary">
       <div className="map-tray-heading">
         <h3 id={`${id}-title`}>{title}</h3>
-        <span>{t('trayStationCount', { count: cell?.stations.length ?? 1 })}</span>
+        <span>{t('trayStationCount', { count: station ? 1 : members.length })}</span>
       </div>
       <div className="map-tray-actions">
         {onBack && <button type="button" onClick={onBack}>{t('backToArea')}</button>}
         <button ref={toggle} type="button" aria-expanded={expanded} aria-controls={`${id}-details`}
-          onClick={() => expanded ? hide() : setExpanded(true)}>{t(expanded ? 'hideDetails' : cell ? 'stationsAndDetails' : 'stationDetails')}</button>
+          onClick={() => expanded ? hide() : setExpanded(true)}>{t(expanded ? 'hideDetails' : !station ? 'stationsAndDetails' : 'stationDetails')}</button>
         <button type="button" className="map-tray-clear" onClick={onClear} aria-label={t('clearSelection')} title={t('clearSelection')}><span aria-hidden="true">×</span></button>
       </div>
       <dl className="map-tray-metrics">
@@ -44,11 +44,11 @@ export function MapDetailsTray({ station, cell, summary, hourlyStations, hour, p
         <div><dt>{t('trayHour')}</dt><dd>{hourRange(hour)}</dd></div>
       </dl>
     </div>
-    {expanded && <div id={`${id}-details`} className="map-tray-body" tabIndex={0} role="region" aria-label={t(cell ? 'stationsInCell' : 'stationDetails')}>
-      {cell && <table className="map-tray-stations">
-        <caption className="sr-only">{t('stationsInCell')} · {hourRange(hour)}</caption>
+    {expanded && <div id={`${id}-details`} className="map-tray-body" tabIndex={0} role="region" aria-label={t(!station ? 'stationsInCluster' : 'stationDetails')}>
+      {!station && <table className="map-tray-stations">
+        <caption className="sr-only">{t('stationsInCluster')} · {hourRange(hour)}</caption>
         <thead><tr><th scope="col">{t('trayStation')}</th><th scope="col">{t('trayMeanDelay')}</th><th scope="col">{t('measuredStops')}</th></tr></thead>
-        <tbody>{cell.stations.map((item) => {
+        <tbody>{members.map((item) => {
           const measured = hourlyStations.get(item.stationId)
           return <tr key={item.stationId}>
             <th scope="row"><button type="button" onClick={() => onStation(item.stationId)}>{item.stationName}</button></th>
@@ -56,13 +56,11 @@ export function MapDetailsTray({ station, cell, summary, hourlyStations, hour, p
           </tr>
         })}</tbody>
       </table>}
-      {cell && <details className="map-tray-secondary"><summary>{t('additionalDetails')}</summary>
+      {!station && <details className="map-tray-secondary"><summary>{t('additionalDetails')}</summary>
         <p>{period}</p>
-        <p>{t('measuredStations')}: {'measuredStationCount' in summary ? summary.measuredStationCount : 0} / {cell.stations.length}</p>
-        {selectedSide !== visibleSide && <p>{t('preservedSelection', { side: selectedSide / 1000 })}</p>}
+        <p>{t('measuredStations')}: {'measuredStationCount' in summary ? summary.measuredStationCount : 0} / {members.length}</p>
       </details>}
       {station && <>
-        {!onBack && onViewCell && <button type="button" className="map-tray-area-link" onClick={onViewCell}>{t('viewCell')}</button>}
         <details className="map-tray-secondary"><summary>{t('additionalDetails')}</summary>
           <h4>{t('periodDetails')} · {period}</h4>
           <p>{t('fullPeriodDetails')}</p>

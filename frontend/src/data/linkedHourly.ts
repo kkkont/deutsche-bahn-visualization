@@ -46,6 +46,19 @@ export function refreshCell(cell: DelayHexagon, stations: Map<string, RailStatio
     averageDelayMinutes: count ? sum / count : null }
 }
 
+export function summarizeStations(members: RailStation[], stations: Map<string, RailStation>) {
+  let totalDelayMinutes = 0, delayObservations = 0, measuredStationCount = 0
+  for (const member of members) {
+    const station = stations.get(member.stationId)
+    if (!station || station.delayObservations <= 0) continue
+    totalDelayMinutes += station.totalDelayMinutes
+    delayObservations += station.delayObservations
+    measuredStationCount++
+  }
+  return { totalDelayMinutes, delayObservations, measuredStationCount,
+    averageDelayMinutes: delayObservations ? totalDelayMinutes / delayObservations : null }
+}
+
 export function hourlyIsApproximate(data: Dataset) {
   return data.hourly.some((row) => row.delayObservations > 0 && row.totalDelayMinutes === undefined)
 }

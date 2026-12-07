@@ -37,13 +37,11 @@ selectors. The blue Play day button has a play/pause icon for visibility. At nar
 Filter groups share a 24 px horizontal gap. The Play day / Speed / Reset controls form
 one group and use the same smaller 6 px internal gap as the calendar options.
 
-The station-marker key is shown only when the current zoom resolution displays
-blue station markers (zoom 6.5 and above). Overview selection outlines are not
-blue station markers. Selection has one owner in `App`: a station ID or a bin ID
-and its original resolution. `resolveMapSelection` derives the active membership
-for every linked view. Filtered-out selections are discarded before child views
-render, without synchronization effects or map-to-page scope feedback. Camera
-zoom remains local to the map and cannot replace the selected bin's resolution.
+The map uses clustered station points coloured by stop-weighted mean delay and
+sized by measured-stop count. Selection has one owner in `App`: a station ID or
+the station IDs captured when a cluster was selected. `resolvePointSelection`
+derives the active membership for every linked view. Filtered-out stations are
+discarded before child views render; camera movement does not change a selection.
 
 ## Docked map details
 
@@ -54,8 +52,8 @@ delay and measured-stop count for the selected hour. Missing delay measurements
 remain explicit and are never displayed as zero.
 
 Hide details and Escape collapse the body without changing selection. Clear
-selection is a separate action. A station inspected from an area offers Back to
-area, restoring the original bin identity and resolution. Filtered-out selections
+selection is a separate action. A station inspected from a group offers Back to
+group, restoring its remaining station IDs. Filtered-out selections
 and return destinations are discarded. Additional information contains secondary
 identifiers, coordinates and full-period metrics.
 
